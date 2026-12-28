@@ -1,7 +1,7 @@
 "use strict";
-// Hausberge 3D: nimmt geteilte Dateien an und merkt sich angesehene Kartenteile
+// Skimo Südtirol: nimmt geteilte Dateien an und merkt sich angesehene Kartenteile
 const APP="app",KARTE="karte",MAX=1500;
-const DATEIEN=["hausberge.html","hausberge-manifest.json","hausberge-192.png","hausberge-512.png"];
+const DATEIEN=["hausberge.html","hausberge-manifest.json","skimo-192.png","skimo-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(APP).then(c=>c.addAll(DATEIEN)));});
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 
