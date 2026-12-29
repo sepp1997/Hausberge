@@ -1,5 +1,5 @@
 "use strict";
-// Skimo Südtirol: nimmt geteilte Dateien an und merkt sich angesehene Kartenteile
+// Skimo: nimmt geteilte Dateien an und merkt sich angesehene Kartenteile
 const APP="app",KARTE="karte",MAX=1500;
 const DATEIEN=["hausberge.html","hausberge-manifest.json","skimo-192.png","skimo-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(APP).then(c=>c.addAll(DATEIEN)));});
@@ -22,6 +22,9 @@ async function app(anfrage){
 }
 let zaehler=0;
 async function karte(anfrage){
+  // "reload" kommt vom Offline-Speichern: die Seite legt das Ergebnis selbst ab
+  if(anfrage.cache==="reload")return fetch(anfrage);
+  const fest=await(await caches.open("offline")).match(anfrage.url);if(fest)return fest;
   const c=await caches.open(KARTE),da=await c.match(anfrage.url);if(da)return da;
   const a=await fetch(anfrage);
   if(a.ok&&a.type!=="opaque"){
