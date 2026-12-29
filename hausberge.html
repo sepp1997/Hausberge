@@ -17,6 +17,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #msg{white-space:pre-line;overflow-wrap:anywhere;position:absolute;z-index:5;left:10px;right:60px;top:10px;background:var(--bg);border-radius:8px;padding:9px 12px;font-size:14px}
 #msg[hidden],#info[hidden],#profil[hidden],.blatt[hidden]{display:none}
 #info{padding:10px 14px;background:var(--bg2);display:flex;gap:18px;align-items:center;font-size:14px;color:var(--dim)}
+#info{flex-wrap:wrap}#iW,.eiswarn{flex-basis:100%;margin:0;color:#bfe9ff;border-left:3px solid #4cc3ff;padding-left:10px;font-size:14px}
 #info b{display:block;color:var(--txt);font-size:19px;font-variant-numeric:tabular-nums}
 #info button,.x{margin-left:auto;background:none;border:0;color:var(--txt);font-size:22px;min-width:44px;min-height:44px}
 #legende{display:flex;font-size:12px;font-weight:600;text-align:center}
@@ -55,6 +56,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
   <div id="info" hidden>
     <span>Höhe<b id="iH"></b></span><span>Neigung<b id="iN"></b></span><span>Richtung<b id="iR"></b></span>
     <button aria-label="Punkt schliessen" id="infoZu">×</button>
+    <p id="iW" hidden>Gletscher: Höhe und Neigung können veraltet sein. Spalten sind nicht eingezeichnet.</p>
   </div>
   <div id="profil" hidden></div>
   <section class="blatt" id="b-karte" hidden>
@@ -70,14 +72,23 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
     <div class="wahl" id="w-tag" hidden>
       <button class="knopf" id="aelter">Älteres Bild</button>
       <button class="knopf" id="neuer">Neueres Bild</button>
+      <button class="knopf" id="nebel">Talnebel ausblenden</button>
+    </div>
+    <h2>Anzeigen</h2>
+    <div class="wahl" id="w-sicht">
+      <button class="knopf" data-v="orte">Orte</button>
+      <button class="knopf" data-v="huetten">Hütten</button>
+      <button class="knopf" data-v="parken">Parkplätze</button>
+      <button class="knopf" data-v="gipfel">Gipfel</button>
+      <button class="knopf" data-v="eis">Gletscher</button>
     </div>
     <h2>Gehe zu</h2>
-    <input type="search" id="suche" placeholder="Gipfel suchen" aria-label="Gipfel suchen" autocomplete="off">
+    <input type="search" id="suche" placeholder="Gipfel, Ort oder Hütte suchen" aria-label="Gipfel, Ort oder Hütte suchen" autocomplete="off">
     <div class="wahl" id="w-ziel"></div>
     <select id="tal" aria-label="Tal oder Ort wählen"><option value="">Tal oder Ort wählen</option></select>
     <h2>Lawinen</h2>
     <a class="knopf" href="https://lawinen.report/" target="_blank" rel="noopener">Lawinenreport öffnen</a>
-    <p class="klein">Die Farben zeigen nur die Steilheit, nicht die Lawinengefahr. Kurze Stufen können fehlen. Im Gelände immer mit einer geprüften Karte vergleichen.</p>
+    <p class="klein">Die Farben zeigen nur die Steilheit, nicht die Lawinengefahr. Kurze Stufen können fehlen. Blau schraffiert sind Gletscher: Dort können Höhe und Neigung falsch sein, und nicht jeder Gletscher ist eingezeichnet. Im Gelände immer mit einer geprüften Karte vergleichen.</p>
   </section>
   <section class="blatt" id="b-hang" hidden>
     <h2>Einfärbung</h2>
@@ -86,7 +97,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
       <button class="knopf" data-v="expo">Exposition ab 30°</button>
       <button class="knopf" data-v="aus">Aus</button>
     </div>
-    <h2><label for="deck">Deckkraft</label></h2>
+    <h2><label for="deck">Deckkraft (für jeden Untergrund eigens gemerkt)</label></h2>
     <input type="range" id="deck" min="20" max="100" value="60">
     <p class="klein">Tippe auf einen Hang, um Höhe, Neigung und Richtung zu sehen. Blasse Farben sind nur grob gerechnet, dort können steile Stellen fehlen. Zoome näher heran.</p>
   </section>
@@ -94,11 +105,11 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
     <h2>Meine Touren</h2>
     <div id="liste"></div>
     <p class="klein" id="abgleich"></p>
-    <p class="klein">Version 8. Deine Dateien bleiben nur auf diesem Handy.</p>
+    <p class="klein">Version 12. Deine Dateien bleiben nur auf diesem Handy.</p>
     <div class="wahl">
       <label class="knopf">Tour öffnen (GPX, FIT, Sicherung)<input type="file" id="gpx" multiple hidden></label>
       <button class="knopf" id="sichern">Touren sichern oder teilen</button>
-      <button class="knopf" id="osm">Gipfel und Skitouren neu laden</button>
+      <button class="knopf" id="osm">Orte, Gipfel und Skitouren neu laden</button>
     </div>
   </section>
   <form class="blatt" id="b-form" hidden autocomplete="off">
@@ -245,7 +256,7 @@ const richtung=a=>Math.round(a/45)%8;
 
 maplibregl.addProtocol("hang",async p=>{
   const [modus,z,x,y]=p.url.slice(7).split("/");
-  const deckung=+z>=14?255:+z===13?135:70; // gröbere Daten blasser
+  const deckung=+z>=14?255:+z===13?195:120; // gröbere Daten blasser
   const h=await demKachel(+z,+x,+y),img=new ImageData(N,N),o=img.data;
   for(let r=0,i=0;r<N;r++){const m=mpp(+z,+y,r);
     for(let c=0;c<N;c++,i+=4){
@@ -289,25 +300,52 @@ const HLS="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_S30_Nadir_BRDF
 let tage=[],tagNr=0,tageOrt="",tageCache={};
 const datum=t=>t.split("-").reverse().join(".");
 const mitteKachel=()=>{const c=map.getCenter(),n=2**10;return[Math.floor((c.lng+180)/360*n),Math.floor((1-Math.asinh(Math.tan(c.lat*Math.PI/180))/Math.PI)/2*n)];};
-// Bild brauchbar? Genug Fläche vorhanden und genug dunkle Stellen (Wald, Täler), also nicht alles Wolke
+// Anteil dunkler Stellen (Wald, Täler): je kleiner, desto mehr Wolke. null = Gegend nicht aufgenommen
 async function tagPruefen(tag,x,y){
   try{
     const a=await fetch(HLS.replace("{tag}",tag).replace("{z}",10).replace("{y}",y).replace("{x}",x));if(!a.ok)return null;
     const b=await createImageBitmap(await a.blob()),c=document.createElement("canvas");c.width=c.height=64;
     const k=c.getContext("2d");k.drawImage(b,0,0,64,64);const d=k.getImageData(0,0,64,64).data;let da=0,du=0;
     for(let i=0;i<d.length;i+=4)if(d[i+3]>128){da++;if(.3*d[i]+.59*d[i+1]+.11*d[i+2]<110)du++;}
-    return da>4096*.6&&du>da*.25?tag:null;
+    return da>4096*.6?{tag,klar:du/da}:null;
   }catch{return null;}
 }
+// Klar heisst: ähnlich viel dunkle Fläche wie das beste Bild dieser Gegend in den letzten 45 Tagen
 function sucheTage(){
   const[x,y]=mitteKachel(),ort=x+"/"+y;
   return tageCache[ort]=tageCache[ort]||(async()=>{
-    const e=[];
-    for(let i=1;i<=45&&e.length<4;i+=9)e.push(...(await Promise.all(Array.from({length:9},(_,j)=>tagPruefen(new Date(Date.now()-(i+j)*864e5).toISOString().slice(0,10),x,y)))).filter(Boolean));
+    const l=[];
+    for(let i=1;i<=45;i+=15)l.push(...(await Promise.all(Array.from({length:15},(_,j)=>tagPruefen(new Date(Date.now()-(i+j)*864e5).toISOString().slice(0,10),x,y)))).filter(Boolean));
+    const best=Math.max(0,...l.map(t=>t.klar)),e=l.filter(t=>t.klar>=Math.max(.2,best*.5)).slice(0,6).map(t=>t.tag);
     if(!e.length)delete tageCache[ort];return{ort,e};
   })();
 }
-let schneeT;
+/* Talnebel: Weisse Stellen unter 2000 m, die auf einem anderen klaren Bild dunkel sind, kommen von dort.
+   Weiter oben bleibt das gewählte Bild unverändert, damit die Schneelage im Tourengelände echt ist. */
+const NEBELHOEHE=2000;let nebel=lesen("nebel",true);
+async function hlsBild(tag,z,x,y,signal){
+  const a=await fetch(HLS.replace("{tag}",tag).replace("{z}",z).replace("{y}",y).replace("{x}",x),{signal});if(!a.ok)throw new Error("Satellit "+a.status);
+  const b=await createImageBitmap(await a.blob()),c=document.createElement("canvas");c.width=c.height=256;
+  const k=c.getContext("2d",{willReadFrequently:true});k.drawImage(b,0,0,256,256);b.close();return k.getImageData(0,0,256,256);
+}
+const hell=(d,j)=>.3*d[j]+.59*d[j+1]+.11*d[j+2];
+maplibregl.addProtocol("schnee",async(p,ab)=>{
+  const t=p.url.slice(9).split("/"),[z,x,y]=t.slice(2).map(Number),bild=await hlsBild(t[0],z,x,y,ab.signal),d=bild.data;
+  const andere=t[1]==="-"?[]:t[1].split(",");
+  if(andere.length){
+    let offen=[];for(let i=0;i<65536;i++){const j=i*4;if(d[j+3]>128&&hell(d,j)>165)offen.push(i);}
+    if(offen.length)try{
+      const h=await demKachel(z,x,y);offen=offen.filter(i=>h[(i>>8)*2*N+(i&255)*2]<NEBELHOEHE);
+      for(const tag of andere){
+        if(!offen.length)break;let q;try{q=(await hlsBild(tag,z,x,y,ab.signal)).data;}catch{continue;}
+        offen=offen.filter(i=>{const j=i*4;if(q[j+3]<128||hell(q,j)>130)return true;d[j]=q[j];d[j+1]=q[j+1];d[j+2]=q[j+2];return false;});
+      }
+    }catch{}
+  }
+  return{data:await createImageBitmap(bild)};
+});
+const schneeTiles=()=>["schnee://"+tage[tagNr]+"/"+(nebel&&tage.filter((_,i)=>i!==tagNr).join(",")||"-")+"/{z}/{x}/{y}"];
+let schneeT,schneeUrl="";
 function schneeNachziehen(){clearTimeout(schneeT);schneeT=setTimeout(()=>{if(basis==="schnee"&&mitteKachel().join("/")!==tageOrt)zeigeTag(0,true);},600);}
 async function zeigeTag(n,neuerOrt=false){
   const vorher=tage[tagNr],{ort,e}=await sucheTage();if(basis!=="schnee"||ort!==mitteKachel().join("/"))return;
@@ -316,18 +354,25 @@ async function zeigeTag(n,neuerOrt=false){
   if(neuerOrt&&tage.includes(vorher))n=tage.indexOf(vorher); // gleiches Datum behalten, wenn es auch hier klar ist
   tagNr=Math.max(0,Math.min(tage.length-1,n));
   $("neuer").disabled=tagNr===0;$("aelter").disabled=tagNr===tage.length-1;
-  $("basisText").textContent=`Satellitenbild vom ${datum(tage[tagNr])}, etwa 30 m pro Bildpunkt. Zeigt, wo damals Schnee lag. Weiss kann auch Wolke sein, tiefe Schatten sind schwarz.`;
-  if(neuerOrt&&tage[tagNr]===vorher)return;
-  map.getSource("schnee").setTiles([HLS.replace("{tag}",tage[tagNr])]);
+  $("nebel").setAttribute("aria-pressed",nebel);
+  $("basisText").textContent=`Satellitenbild vom ${datum(tage[tagNr])}, etwa 30 m pro Bildpunkt. Weiss kann auch Wolke sein, tiefe Schatten sind schwarz.`+(nebel&&tage.length>1?` Unter ${NEBELHOEHE} m sind weisse Stellen, die auf einem anderen klaren Bild dunkel sind, von dort übernommen (${datum(tage.at(-1)).slice(0,6)} bis ${datum(tage[0]).slice(0,6)}). Frischer Schnee im Tal kann dadurch fehlen.`:"");
+  const neu=schneeTiles();if(neu[0]===schneeUrl)return;schneeUrl=neu[0];
+  map.getSource("schnee").setTiles(neu);if(neuerOrt&&tage[tagNr]===vorher)return;
   meldung("Satellitenbild vom "+datum(tage[tagNr]),4000);
 }
 
 /* ---------- Karte ---------- */
 const fehler={};
-let basis=lesen("basis","winter"),modus=lesen("modus","neigung"),deck=lesen("deck",60);
+let basis=lesen("basis","winter"),modus=lesen("modus","neigung"),decks={winter:72,schnee:70,land:72,esri:72,topo:74,...lesen("decks",{})};
+// Mit Hangfarben wird der Untergrund entsättigt und angepasst, damit Gelb, Orange und Rot nicht im Bild untergehen
+const TON={winter:[-.3,0,1,0],schnee:[-.6,.08,1,-.1],land:[-.85,.12,1,-.1],esri:[-.85,.16,1,-.1],topo:[-.9,.2,1,0]};
+function ton(){
+  for(const k in BASEN){const t=modus==="aus"?[0,0,1,0]:TON[k];["saturation","brightness-min","brightness-max","contrast"].forEach((p,i)=>map.setPaintProperty("basis-"+k,"raster-"+p,t[i]));}
+  map.setPaintProperty("hang","raster-opacity",decks[basis]/100);$("deck").value=decks[basis];
+}
 const BASEN={
   winter:{type:"raster",tileSize:256,maxzoom:18,bounds:[10.35,46.2,12.5,47.12],tiles:["winter://{z}/{x}/{y}"],attribution:"Winter berechnet aus Orthofoto 2023: Autonome Provinz Bozen – Südtirol"},
-  schnee:{type:"raster",tileSize:256,maxzoom:12,attribution:"Sentinel-2/HLS: NASA GIBS, enthält Copernicus-Daten",tiles:[HLS.replace("{tag}",new Date(Date.now()-5*864e5).toISOString().slice(0,10))]},
+  schnee:{type:"raster",tileSize:256,maxzoom:12,attribution:"Sentinel-2/HLS: NASA GIBS, enthält Copernicus-Daten",tiles:["schnee://"+new Date(Date.now()-5*864e5).toISOString().slice(0,10)+"/-/{z}/{x}/{y}"]},
   land:{type:"raster",tileSize:256,maxzoom:19,bounds:[10.35,46.2,12.5,47.12],attribution:"Orthofoto 2023: Autonome Provinz Bozen – Südtirol",
     tiles:[ORTHO]},
   esri:{type:"raster",tileSize:256,maxzoom:18,attribution:"Bild: Esri, Maxar, Earthstar Geographics",
@@ -346,6 +391,7 @@ const map=new maplibregl.Map({
       gelaende:{type:"raster-dem",tiles:[DEM],encoding:"terrarium",tileSize:512,maxzoom:DEMZ,attribution:"<a href='https://mapterhorn.com/attribution'>© Mapterhorn</a>"},
       hang:{type:"raster",tiles:hangTiles(modus==="expo"?"expo":"neigung"),tileSize:512,minzoom:12,maxzoom:DEMZ},
       schatten:{type:"raster-dem",tiles:[DEM],encoding:"terrarium",tileSize:512,maxzoom:DEMZ},
+      ...Object.fromEntries(["orte","huetten","parken","eis"].map(k=>[k,{type:"geojson",data:{type:"FeatureCollection",features:[]}}])),
       gipfel:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
       osm:{type:"geojson",data:{type:"FeatureCollection",features:[]},attribution:"© OpenStreetMap-Mitwirkende"},
       gpx:{type:"geojson",data:{type:"FeatureCollection",features:[]}}},
@@ -353,7 +399,8 @@ const map=new maplibregl.Map({
       {id:"bg",type:"background",paint:{"background-color":"#26343b"}},
       ...Object.keys(BASEN).map(k=>({id:"basis-"+k,type:"raster",source:k,layout:{visibility:k===basis?"visible":"none"}})),
       {id:"schatten",type:"hillshade",source:"schatten",layout:{visibility:basis==="winter"?"visible":"none"},paint:{"hillshade-exaggeration":.45,"hillshade-shadow-color":"#33506e","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#6d87a0"}},
-      {id:"hang",type:"raster",source:"hang",minzoom:12,layout:{visibility:modus==="aus"?"none":"visible"},paint:{"raster-opacity":deck/100,"raster-fade-duration":0,"raster-resampling":"nearest"}},
+      {id:"hang",type:"raster",source:"hang",minzoom:12,layout:{visibility:modus==="aus"?"none":"visible"},paint:{"raster-opacity":decks[basis]/100,"raster-fade-duration":0,"raster-resampling":"nearest"}},
+      {id:"eis-rand",type:"line",source:"eis",layout:{"line-join":"round"},paint:{"line-color":"#0b8fd6","line-width":["interpolate",["linear"],["zoom"],10,1,14,2.6]}},
       {id:"osm",type:"line",source:"osm",layout:{"line-join":"round"},paint:{"line-color":"#1746ff","line-width":3,"line-dasharray":[2,1]}},
       {id:"gpx-rand",type:"line",source:"gpx",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":7}},
       {id:"gpx",type:"line",source:"gpx",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":["get","farbe"],"line-width":4}}],
@@ -361,7 +408,7 @@ const map=new maplibregl.Map({
     sky:{"sky-color":"#7fb2d6","horizon-color":"#dbe8ee","fog-color":"#dbe8ee","sky-horizon-blend":.6,"horizon-fog-blend":.5,"fog-ground-blend":.9}}
 });
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
-map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true}),"top-right");
+const gps=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});gps.on("geolocate",e=>eisWarnung(e.coords.longitude,e.coords.latitude));map.addControl(gps,"top-right");
 map.addControl(new maplibregl.ScaleControl(),"bottom-left");
 map.once("idle",()=>{if(!Object.keys(fehler).length||map.areTilesLoaded()&&!fehler.gelaende)karteDa=true;if($("msg").textContent==="Karte lädt …")meldung("")});
 
@@ -376,11 +423,13 @@ map.on("zoomend",()=>{if(modus!=="aus"&&map.getZoom()<13)meldung("Hangneigung hi
 let marke;
 map.on("click",async e=>{
   const t=map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:["gpx"]})[0];
+  const pk=map.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:["parken","huetten"].filter(l=>map.getLayer(l))})[0];
+  if(pk){zeigeInfo(pk);return;}
   if(t){zeigeProfil(t.properties.id);return;}
   try{
     const p=await punkt(e.lngLat.lng,e.lngLat.lat);
     $("iH").textContent=Math.round(p.h)+" m";$("iN").textContent=Math.round(p.g)+"°";$("iR").textContent=p.g<3?"flach":RICHT[richtung(p.a)];
-    blattZu();$("profil").hidden=true;$("info").hidden=false;
+    blattZu();$("profil").hidden=true;$("info").hidden=false;$("iW").hidden=!aufEis(e.lngLat.lng,e.lngLat.lat);
     marke=marke||new maplibregl.Marker({color:"#ffd23f",scale:.8});marke.setLngLat(e.lngLat).addTo(map);
   }catch{meldung("Für diesen Punkt gibt es gerade keine Höhendaten.");}
 });
@@ -393,13 +442,13 @@ function setBasis(v,speichern=true){
   basis=v;if(speichern)merken("basis",v);
   for(const k in BASEN)map.setLayoutProperty("basis-"+k,"visibility",k===v?"visible":"none");
   map.setLayoutProperty("schatten","visibility",v==="winter"?"visible":"none");
-  basisInfo();
+  basisInfo();ton();
 }
 function basisInfo(){druck("w-basis",basis);$("basisText").textContent=BASISTEXT[basis];$("w-tag").hidden=basis!=="schnee";if(basis==="schnee")zeigeTag(tagNr);}
 function setModus(v){
   modus=v;merken("modus",v);
   if(v!=="aus")map.getSource("hang").setTiles(hangTiles(v));
-  map.setLayoutProperty("hang","visibility",v==="aus"?"none":"visible");druck("w-modus",v);legende();
+  map.setLayoutProperty("hang","visibility",v==="aus"?"none":"visible");druck("w-modus",v);legende();ton();
 }
 function legende(){
   const L=$("legende");L.replaceChildren();if(modus==="aus")return;
@@ -411,13 +460,15 @@ map.on("load",()=>{
   document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
   $("w-basis").onclick=e=>e.target.dataset.v&&setBasis(e.target.dataset.v);
   $("aelter").onclick=()=>zeigeTag(tagNr+1);$("neuer").onclick=()=>zeigeTag(tagNr-1);basisInfo();
+  $("nebel").onclick=()=>{nebel=!nebel;merken("nebel",nebel);zeigeTag(tagNr);};
+  $("w-sicht").onclick=e=>{const v=e.target.dataset.v;if(!v)return;sicht[v]=!sicht[v];merken("sicht",sicht);zeigeSicht();};
   $("w-modus").onclick=e=>e.target.dataset.v&&setModus(e.target.dataset.v);
-  $("deck").oninput=e=>{deck=+e.target.value;merken("deck",deck);map.setPaintProperty("hang","raster-opacity",deck/100);};
+  $("deck").oninput=e=>{decks[basis]=+e.target.value;merken("decks",decks);ton();};ton();
   gipfelEbene();
   zeigeGipfel();zeichneTouren();holeGeteiltes();
-  osmLesen().then(o=>{if(o)zeigeOsm(o);if(!o||!o.fertig)ladeOsm(!o?false:true);});
+  osmLesen().then(o=>{if(o)zeigeOsm(o);if(!o||TEILE.some(t=>!okTeile(o)[t]))ladeOsm(false,false);});
 });
-druck("w-modus",modus);$("deck").value=deck;legende();
+druck("w-modus",modus);$("deck").value=decks[basis];legende();
 $("leiste").onclick=e=>{
   const n=e.target.dataset.b;if(!n)return;
   $("info").hidden=$("profil").hidden=$("b-form").hidden=true;
@@ -426,14 +477,38 @@ $("leiste").onclick=e=>{
 const blattZu=()=>{for(const b of $("leiste").children){b.setAttribute("aria-expanded",false);$("b-"+b.dataset.b).hidden=true;}$("b-form").hidden=true;};
 new ResizeObserver(()=>map.resize()).observe($("map"));
 
+let osmStand=null; // Orte, Gipfel, Hütten, Parkplätze und Skitouren aus OpenStreetMap
 let gipfel=ZIELE.slice();
 function gipfelEbene(){
   const c=document.createElement("canvas");c.width=c.height=28;const k=c.getContext("2d");
   k.beginPath();k.moveTo(14,4);k.lineTo(25,24);k.lineTo(3,24);k.closePath();k.lineJoin="round";k.lineWidth=4;k.strokeStyle="#15232b";k.stroke();k.fillStyle="#fff";k.fill();
   map.addImage("spitz",k.getImageData(0,0,28,28),{pixelRatio:2});
+  const zeichen=(name,malen)=>{const c=document.createElement("canvas");c.width=c.height=44;malen(c.getContext("2d"));map.addImage(name,c.getContext("2d").getImageData(0,0,44,44),{pixelRatio:2});};
+  zeichen("parken",k=>{k.fillStyle="#fff";k.beginPath();k.roundRect(2,2,40,40,9);k.fill();k.fillStyle="#1259c3";k.beginPath();k.roundRect(5,5,34,34,7);k.fill();k.fillStyle="#fff";k.font="bold 27px Roboto,sans-serif";k.textAlign="center";k.textBaseline="middle";k.fillText("P",22,23.5);});
+  zeichen("huette",k=>{k.lineJoin="round";const h=()=>{k.beginPath();k.moveTo(22,5);k.lineTo(40,21);k.lineTo(35,21);k.lineTo(35,38);k.lineTo(9,38);k.lineTo(9,21);k.lineTo(4,21);k.closePath();};h();k.lineWidth=6;k.strokeStyle="#fff";k.stroke();h();k.fillStyle="#a3341f";k.fill();k.fillStyle="#fff";k.fillRect(18,26,8,12);});
+  // Schraffur über den Hangfarben: hier ist die Neigung unsicher
+  {const c=document.createElement("canvas");c.width=c.height=32;const k=c.getContext("2d");k.lineCap="square";
+    for(const[f,b]of[["rgba(255,255,255,.85)",7],["#0b8fd6",3.4]]){k.strokeStyle=f;k.lineWidth=b;for(const d of[-32,0,32]){k.beginPath();k.moveTo(d-4,36);k.lineTo(d+36,-4);k.stroke();}}
+    map.addImage("schraffur",k.getImageData(0,0,32,32),{pixelRatio:2});}
+  map.addLayer({id:"eis",type:"fill",source:"eis",paint:{"fill-pattern":"schraffur","fill-opacity":.6}},"eis-rand");
+  const text={"text-color":"#fff","text-halo-color":"#15232b","text-halo-width":1.8};
+  map.addLayer({id:"parken",type:"symbol",source:"parken",minzoom:12,layout:{"icon-image":"parken","text-field":["step",["zoom"],"",14,["get","t"]],"text-font":["Roboto","sans-serif"],"text-size":12,"text-anchor":"top","text-offset":[0,1],"text-optional":true,"text-max-width":9,"symbol-sort-key":["get","r"]},paint:text});
+  map.addLayer({id:"huetten",type:"symbol",source:"huetten",minzoom:11,layout:{"icon-image":"huette","text-field":["step",["zoom"],"",12.5,["get","t"]],"text-font":["Roboto Bold","sans-serif"],"text-size":12,"text-anchor":"top","text-offset":[0,1],"text-optional":true,"text-max-width":9},paint:text});
   map.addLayer({id:"gipfel",type:"symbol",source:"gipfel",
     layout:{"icon-image":"spitz","icon-anchor":"bottom","text-field":["get","t"],"text-font":["Roboto Bold","sans-serif"],"text-size":13,"text-anchor":"top","text-offset":[0,.1],"text-max-width":12,"symbol-sort-key":["get","r"],"icon-padding":4,"text-padding":4},
-    paint:{"text-color":"#fff","text-halo-color":"#15232b","text-halo-width":1.8}});
+    paint:text});
+  // Städte immer, Dörfer ab mittlerem Zoom, Weiler nur nah
+  for(const[a,z,g]of[[0,8,17],[1,10.5,15],[2,12.7,13]])map.addLayer({id:"orte"+a,type:"symbol",source:"orte",minzoom:z,filter:["==",["get","a"],a],layout:{"text-field":["get","t"],"text-font":["Roboto Bold","sans-serif"],"text-size":g,"text-max-width":10,"text-padding":4},paint:{"text-color":"#15232b","text-halo-color":"#fff","text-halo-width":2.2}});
+  zeigeSicht();
+}
+const EBENEN={orte:["orte0","orte1","orte2"],huetten:["huetten"],parken:["parken"],gipfel:["gipfel"],eis:["eis","eis-rand"]};
+let sicht={orte:true,huetten:true,parken:true,gipfel:true,eis:true,...lesen("sicht",{})};
+function zeigeSicht(){for(const k in EBENEN)for(const e of EBENEN[k])map.setLayoutProperty(e,"visibility",sicht[k]?"visible":"none");for(const b of $("w-sicht").children)b.setAttribute("aria-pressed",!!sicht[b.dataset.v]);}
+function zeigeInfo(f){
+  const p=f.properties,[lng,lat]=f.geometry.coordinates;
+  meldung([p.n||"Parkplatz",p.info].filter(Boolean).join("\n")+"\n",0);
+  const a=document.createElement("a");a.className="knopf";a.style.marginTop="8px";a.target="_blank";a.rel="noopener";a.textContent="Anfahrt mit Google Maps";
+  a.href=`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;$("msg").append(a);
 }
 // Bei Platzmangel gewinnen deine Hausberge, danach der höhere Gipfel
 function zeigeGipfel(){
@@ -445,10 +520,11 @@ function ziel(name,lng,lat,zoom){
 }
 function ziele(){
   const q=$("suche").value.trim().toLowerCase();$("w-ziel").replaceChildren();
-  if(!q){for(const z of ZIELE)ziel(z[0],z[2],z[3],14.4);return;}
-  const f=gipfel.filter(g=>g[0].toLowerCase().includes(q)).slice(0,12);
-  for(const g of f)ziel(g[0]+(g[1]?" "+Math.round(g[1]):""),g[2],g[3],14.4);
-  if(!f.length)$("w-ziel").textContent=gipfel.length>ZIELE.length?"Kein Gipfel mit diesem Namen in Südtirol gefunden.":"Lade zuerst unter Touren die Gipfel.";
+  if(!q)return;
+  const o=osmStand||{},alle=[...(o.o||[]).filter(x=>x[3]<2).map(x=>[x[0],"",x[1],x[2]]),...gipfel,...(o.h||[]).map(x=>[x[0],x[3],x[1],x[2]]),...(o.o||[]).filter(x=>x[3]===2).map(x=>[x[0],"",x[1],x[2]])];
+  const f=alle.filter(g=>g[0].toLowerCase().includes(q)).sort((a,b)=>b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q)).slice(0,12);
+  for(const g of f)ziel(g[0]+(g[1]?" "+Math.round(g[1]):""),g[2],g[3],14.2);
+  if(!f.length)$("w-ziel").textContent=o.g?"Nichts mit diesem Namen in Südtirol gefunden.":"Lade zuerst unter Touren die Orte und Gipfel.";
 }
 $("suche").oninput=ziele;ziele();
 for(const[g,l]of Object.entries(ORTE)){const o=document.createElement("optgroup");o.label=g;for(const x of l)o.append(new Option(x[0],x[1]+","+x[2]));$("tal").append(o);}
@@ -473,10 +549,50 @@ async function holeGeteiltes(){
 function zeigeOsm(o){
   map.getSource("osm").setData({type:"FeatureCollection",features:o.l.map(c=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:c}}))});
   gipfel=ZIELE.concat(o.g.filter(g=>!ZIELE.some(z=>km([z[2],z[3]],[g[2],g[3]])<.2)));
+  const setze=(k,l,f)=>map.getSource(k).setData({type:"FeatureCollection",features:(l||[]).map(x=>({type:"Feature",properties:f(x),geometry:{type:"Point",coordinates:[x[1],x[2]]}}))});
+  setze("orte",o.o,x=>({t:x[0],a:x[3]}));
+  setze("huetten",o.h,x=>({t:x[0],n:x[0],info:x[3]?Math.round(x[3])+" m":""}));
+  setze("parken",o.p,x=>({t:x[0],n:x[0],r:x[0]?0:1,info:[x[3]===1?"Gebührenpflichtig":x[3]===0?"Gratis":"",x[4]?x[4]+" Plätze":""].filter(Boolean).join(", ")}));
+  map.getSource("eis").setData({type:"FeatureCollection",features:(o.e||[]).map(r=>({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[r]}}))});
+  eisRahmen=(o.e||[]).map(r=>[Math.min(...r.map(p=>p[0])),Math.min(...r.map(p=>p[1])),Math.max(...r.map(p=>p[0])),Math.max(...r.map(p=>p[1])),r]);
   zeigeGipfel();ziele();
 }
+let eisRahmen=[];
+function aufEis(x,y){
+  for(const[a,b,c,d,r]of eisRahmen){
+    if(x<a||x>c||y<b||y>d)continue;let in_=false;
+    for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>y)!==(r[j][1]>y)&&x<(r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1])+r[i][0])in_=!in_;
+    if(in_)return true;
+  }
+  return false;
+}
+// Mit eingeschaltetem GPS: einmal warnen, sobald der Standort auf einem Gletscher liegt
+let warAufEis=false;
+function eisWarnung(lng,lat){
+  const jetzt=aufEis(lng,lat);
+  if(jetzt&&!warAufEis){meldung("Achtung, du bist auf einem Gletscher. Höhe und Neigung der Karte können hier falsch sein, Spalten sind nicht eingezeichnet.",0);navigator.vibrate?.([300,150,300]);}
+  warAufEis=jetzt;
+}
+// Teilstücke eines Umrisses zu geschlossenen Ringen verbinden
+function ringe(teile){
+  const l=teile.map(t=>t.slice()),fertig=[],gl=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+  while(l.length){
+    let r=l.pop(),weiter=true;
+    while(!gl(r[0],r.at(-1))&&weiter){
+      weiter=false;
+      for(let i=0;i<l.length;i++){
+        const t=l[i],e=r.at(-1);
+        if(gl(t[0],e))r=r.concat(t.slice(1));else if(gl(t.at(-1),e))r=r.concat(t.slice(0,-1).reverse());else continue;
+        l.splice(i,1);weiter=true;break;
+      }
+    }
+    if(r.length>3){if(!gl(r[0],r.at(-1)))r.push(r[0]);fertig.push(r);}
+  }
+  return fertig;
+}
+// Punkte unter 12 m Abstand weglassen
+const duenn=r=>{const o=[r[0]];for(let i=1;i<r.length-1;i++)if(km(o.at(-1),r[i])>.012)o.push(r[i]);o.push(r.at(-1));return o;};
 // Liegt getrennt von den Touren, damit deren Speicher frei bleibt
-let osmStand=null;
 async function osmLesen(){
   try{localStorage.removeItem("osm");}catch{}
   try{const a=await(await caches.open("osm")).match("suedtirol");if(a)return osmStand=await a.json();}catch{}
@@ -491,24 +607,50 @@ async function overpass(q){
   const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:"[out:json][timeout:90];"+q})});
   if(!r.ok)throw 0;const j=await r.json();if(j.remark)throw 0;return j.elements;
 }
-async function ladeOsm(still){
-  const b=$("osm"),box=GEBIET.join(","),c5=v=>+v.toFixed(5),o={g:osmStand?.g||[],l:osmStand?.l||[],fertig:false};let gOk=false,lOk=false;
-  b.disabled=true;if(!still)meldung("Lade Gipfel und Skitouren für ganz Südtirol. Das kann eine Minute dauern …",0);
-  try{
-    const g=(await overpass(`node[natural=peak][name](${box});out;`)).filter(e=>e.type==="node"&&e.tags?.name).map(e=>[(e.tags["name:de"]||e.tags.name).split(/\s+[-–\/]\s+/)[0],zahl(e.tags.ele)||0,c5(e.lon),c5(e.lat)]).sort((a,b)=>b[1]-a[1]);
-    if(g.length){o.g=g;gOk=true;zeigeOsm(o);benenneAlle();}
-  }catch{}
-  if(gOk)try{
-    const l=[],schon=new Set(),linie=(g,id)=>{if(!g||schon.has(id))return;schon.add(id);const p=g.filter(Boolean).map(p=>[c5(p.lon),c5(p.lat)]);if(p.length>1)l.push(p);};
-    for(const e of await overpass(`area["ISO3166-2"="IT-BZ"]->.a;(way["piste:type"=skitour](area.a);relation["piste:type"=skitour](area.a););out geom(${box});`)){
-      if(e.type==="way")linie(e.geometry,e.id);else for(const m of e.members||[])if(m.type==="way")linie(m.geometry,m.ref);
-    }
-    lOk=true;if(l.length)o.l=l;zeigeOsm(o);
-  }catch{}
-  o.fertig=gOk&&lOk;if(gOk||lOk)await osmMerken(o);
-  if(o.fertig)meldung(`${o.g.length} Gipfel in und um Südtirol geladen, ${o.l.length?o.l.length+" Skitouren-Abschnitte (blau).":"aber keine Skitouren eingetragen."}`,7000);
-  else if(!still)meldung(gOk?"Gipfel geladen, die Skitouren noch nicht. Versuch es später unter Touren noch einmal.":"OpenStreetMap antwortet gerade nicht. Versuch es in ein paar Minuten unter Touren noch einmal.",8000);
-  b.disabled=false;
+const TEILE=["g","l","o","e"]; // Gipfel, Skitouren, Orte samt Hütten und Parkplätzen
+const okTeile=o=>o?.ok||(o?.fertig?{g:true,l:true}:{}); // Stand aus Version 8 kennt nur "fertig"
+let osmLaeuft=false;
+async function ladeOsm(still,alles=true){
+  if(osmLaeuft)return;osmLaeuft=true;
+  const b=$("osm"),box=GEBIET.join(","),c5=v=>+v.toFixed(5),name=t=>(t["name:de"]||t.name||"").split(/\s+[-–\/]\s+/)[0].trim(),land='area["ISO3166-2"="IT-BZ"]->.a;';
+  const o={g:osmStand?.g||[],l:osmStand?.l||[],o:osmStand?.o,h:osmStand?.h,p:osmStand?.p,e:osmStand?.e,ok:{...okTeile(osmStand)}},neu={};
+  const hole={
+    g:async()=>{
+      const g=(await overpass(`node[natural=peak][name](${box});out;`)).filter(e=>e.type==="node"&&e.tags?.name).map(e=>[name(e.tags),zahl(e.tags.ele)||0,c5(e.lon),c5(e.lat)]).sort((a,b)=>b[1]-a[1]);
+      if(!g.length)throw 0;o.g=g;
+    },
+    o:async()=>{
+      const O=[],H=[],P=[];
+      for(const e of await overpass(land+`(node[place~"^(city|town|village|hamlet)$"][name](area.a);nwr[tourism~"^(alpine_hut|wilderness_hut)$"][name](area.a);nwr[amenity=parking][access!~"^(private|no|customers|permit|residents|employees|delivery)$"](area.a););out center;`)){
+        const t=e.tags||{},x=c5(e.lon??e.center?.lon??NaN),y=c5(e.lat??e.center?.lat??NaN);if(!isFinite(x)||!isFinite(y))continue;
+        if(t.amenity==="parking")P.push([name(t),x,y,t.fee==="yes"?1:t.fee==="no"?0:-1,parseInt(t.capacity)||0]);
+        else if(t.tourism)H.push([name(t),x,y,zahl(t.ele)||0]);
+        else if(t.place)O.push([name(t),x,y,/city|town/.test(t.place)?0:t.place==="village"?1:2]);
+      }
+      if(!O.length)throw 0;o.o=O;o.h=H;o.p=P;
+    },
+    e:async()=>{
+      const E=[],schon=new Set(),pk=g=>g.filter(Boolean).map(p=>[c5(p.lon),c5(p.lat)]),el=await overpass(land+`(relation[natural=glacier](area.a);way[natural=glacier](area.a););out geom;`);
+      for(const e of el)if(e.type==="relation"){const t=(e.members||[]).filter(m=>m.type==="way"&&m.geometry&&m.role!=="inner");t.forEach(m=>schon.add(m.ref));E.push(...ringe(t.map(m=>pk(m.geometry)).filter(p=>p.length>1)));}
+      for(const e of el)if(e.type==="way"&&!schon.has(e.id)&&e.geometry)E.push(...ringe([pk(e.geometry)]));
+      if(!E.length)throw 0;o.e=E.map(duenn).filter(r=>r.length>3);
+    },
+    l:async()=>{
+      const l=[],schon=new Set(),linie=(g,id)=>{if(!g||schon.has(id))return;schon.add(id);const p=g.filter(Boolean).map(p=>[c5(p.lon),c5(p.lat)]);if(p.length>1)l.push(p);};
+      for(const e of await overpass(land+`(way["piste:type"=skitour](area.a);relation["piste:type"=skitour](area.a););out geom(${box});`)){
+        if(e.type==="way")linie(e.geometry,e.id);else for(const m of e.members||[])if(m.type==="way")linie(m.geometry,m.ref);
+      }
+      if(l.length)o.l=l;
+    }};
+  b.disabled=true;if(!still)meldung("Lade Orte, Gipfel, Gletscher und Skitouren für Südtirol. Das kann eine Minute dauern …",0);
+  for(const t of ["g","o","e","l"]){
+    if(!alles&&o.ok[t])continue;
+    try{await hole[t]();o.ok[t]=neu[t]=true;zeigeOsm(o);await osmMerken(o);if(t==="g")benenneAlle();}catch{}
+  }
+  const fehlt=TEILE.filter(t=>alles?!neu[t]:!o.ok[t]).map(t=>({g:"Gipfel",l:"Skitouren",o:"Orte und Parkplätze",e:"Gletscher"}[t]));
+  if(fehlt.length){if(!still)meldung("Noch nicht geladen: "+fehlt.join(", ")+". OpenStreetMap antwortet gerade nicht. Versuch es in ein paar Minuten unter Touren noch einmal.",9000);}
+  else meldung(`Geladen: ${o.o.length} Orte, ${o.h.length} Hütten, ${o.p.length} Parkplätze, ${o.g.length} Gipfel, ${o.e.length} Gletscherflächen, ${o.l.length} Skitouren-Abschnitte.`,9000);
+  b.disabled=false;osmLaeuft=false;
 }
 $("osm").onclick=()=>{blattZu();ladeOsm(false);};
 
@@ -517,10 +659,21 @@ const FARBEN=["#e6007e","#00a6d6","#00a65a","#f07800","#7a3cff"];
 let touren=lesen("touren",[]);
 const km=(a,b)=>{const r=Math.PI/180,s=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2;return 12742*Math.asin(Math.sqrt(s));};
 const sichern=()=>merken("touren",touren);
+// Pausierte Aufzeichnung: grosse Sprünge trennen, statt eine gerade Linie durchs Gelände zu ziehen
+function trenneLuecken(teile){
+  const o=[];
+  for(const t of teile){
+    const d=t.slice(1).map((p,i)=>km(t[i],p)),m=d.length?[...d].sort((a,b)=>a-b)[d.length>>1]:0,g=Math.max(.15,m*12);let von=0;
+    d.forEach((x,i)=>{if(x>g){o.push(t.slice(von,i+1));von=i+1;}});o.push(t.slice(von));
+  }
+  return o.filter(t=>t.length>1);
+}
+for(const t of touren){const n=trenneLuecken(t.teile);if(n.length)t.teile=n;}
 // "suuntoapp-SkiTouring-2026-12-26T…" wird zu "Lorenzispitze 26.12.2026"
 function benenne(t){
   if(t.eigen||!/suunto|^\d{6,}$/i.test(t.name))return;
   const d=/(\d{4})-(\d\d)-(\d\d)/.exec(t.name);if(!d)return;
+  if(d[2]==="12"&&new Date(`${d[1]}-${d[2]}-${d[3]}`)>Date.now()+2*864e5)d[1]=String(d[1]-1); // Suunto schreibt Ende Dezember oft schon das neue Jahr
   let g=null;const p=t.teile.flat();
   for(const q of gipfel)if((!g||q[1]>g[1])&&p.some(x=>km(x,[q[2],q[3]])<.08))g=q;
   t.kurz=(g?g[0]:"Skitour")+` ${d[3]}.${d[2]}.${d[1]}`;
@@ -528,7 +681,7 @@ function benenne(t){
 function benenneAlle(){touren.forEach(benenne);zeichneTouren();}
 const tourName=t=>t.eigen||t.kurz||t.name;
 function zeichneTouren(){
-  touren.forEach(t=>t.kurz||benenne(t));
+  touren.forEach(t=>{if(!t.kurz||/\b(2[7-9]|3[01])\.12\.\d{4}$/.test(t.kurz))benenne(t);});
   map.getSource("gpx").setData({type:"FeatureCollection",features:touren.map(t=>({type:"Feature",properties:{id:t.id,farbe:t.farbe},geometry:{type:"MultiLineString",coordinates:t.teile.map(l=>l.map(p=>[p[0],p[1]]))}}))});
   const L=$("liste");L.replaceChildren();
   if(!touren.length){const p=document.createElement("p");p.className="klein";p.textContent="Noch keine Tour geladen.";L.append(p);}
@@ -660,6 +813,7 @@ async function leseTour(f,vonLink=false){
   teile=teile.map(t=>t.filter(p=>isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[1])<=85&&Math.abs(p[0])<=180&&(p[0]||p[1])));
   // Punkte unter 8 m Abstand weglassen, spart Speicher
   teile=teile.map(t=>t.reduce((a,p,i)=>{if(!a.length||i===t.length-1||km(a[a.length-1],p)>.008)a.push(isFinite(p[2])?[+p[0].toFixed(6),+p[1].toFixed(6),+p[2].toFixed(1)]:[+p[0].toFixed(6),+p[1].toFixed(6)]);return a;},[])).filter(t=>t.length>1);
+  {const n=trenneLuecken(teile);if(n.length)teile=n;}
   if(!teile.length)throw new Error("Keine GPS-Strecke gefunden ("+gelesen+" Punkte, "+Math.ceil(B.length/1024)+" KB). Anfang: "+(text?text.replace(/\s+/g," ").slice(0,140):"FIT"));
   return{id:Date.now()+"-"+Math.random(),name:name||f.name.replace(/\.\w+$/,""),farbe:FARBEN[touren.length%FARBEN.length],teile};
 }
@@ -677,47 +831,51 @@ async function importiere(dateien){
   else if(!ok)meldung("Tour angezeigt, aber der Speicher ist voll. Beim nächsten Start fehlt sie.");
 }
 $("gpx").onchange=async e=>{const d=[...e.target.files];e.target.value="";await importiere(d);};
-function auf(l){let a=0,b=0,ref=l[0];for(const h of l)if(Math.abs(h-ref)>=5){h>ref?a+=h-ref:b+=ref-h;ref=h;}return[a,b];}
+function auf(l,neu=[]){let a=0,b=0,ref=l[0];l.forEach((h,i)=>{if(neu[i])ref=h;else if(Math.abs(h-ref)>=5){h>ref?a+=h-ref:b+=ref-h;ref=h;}});return[a,b];}
 const mitte=l=>{const s=[...l].sort((a,b)=>a-b);return s[s.length>>1];};
 async function rechneProfil(t){
   // alle ca. 20 m ein Wert aus dem Geländemodell, dazu die Höhe der Uhr
   const w=[];let s=0;
   for(const teil of t.teile)for(let i=0;i<teil.length;i++){
-    const b=teil[i];if(!i){w.push([s,b[0],b[1],b[2]]);continue;}
+    const b=teil[i];if(!i){w.push([s,b[0],b[1],b[2],true]);continue;}
     const a=teil[i-1],d=km(a,b),n=Math.max(1,Math.ceil(d/.02));
     for(let k=1;k<=n;k++){const f=k/n;w.push([s+d*f,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]);}
     s+=d;
   }
   const v=[];for(let i=0;i<w.length;i+=64)v.push(...await Promise.all(w.slice(i,i+64).map(p=>punkt(p[1],p[2]))));
-  const uhr=w.map(p=>p[3]),dif=[];uhr.forEach((u,i)=>{if(isFinite(u))dif.push(u-v[i].h);});
+  const uhr=w.map(p=>p[3]),eis=w.map(p=>aufEis(p[1],p[2])),dif=[],wo=[];
+  // Gletscher zählen beim Abgleich nicht mit, dort ist das Gelände der Karte veraltet
+  const fest=eis.filter(e=>!e).length>w.length*.3;
+  uhr.forEach((u,i)=>{if(isFinite(u)&&!(fest&&eis[i])){dif.push(u-v[i].h);wo.push(w[i][0]);}});
   t.ab=null;
-  if(dif.length>w.length*.8){
-    const m=mitte(dif),streu=mitte(dif.map(d=>Math.abs(d-m)))*1.48,[a]=auf(uhr.filter(isFinite));
-    let g=0,go=0;dif.forEach((d,i)=>{if(Math.abs(d-m)>g){g=Math.abs(d-m);go=w[i][0];}});
+  if(dif.length>eis.filter(e=>!(fest&&e)).length*.8&&dif.length>4){
+    const m=mitte(dif),streu=mitte(dif.map(d=>Math.abs(d-m)))*1.48,ix=uhr.map((u,i)=>i).filter(i=>isFinite(uhr[i])),[a]=auf(ix.map(i=>uhr[i]),ix.map(i=>w[i][4]));
+    let g=0,go=0;dif.forEach((d,i)=>{if(Math.abs(d-m)>g){g=Math.abs(d-m);go=wo[i];}});
     t.ab={versatz:Math.round(m),streu:Math.round(streu),auf:Math.round(a),max:Math.round(g),bei:+go.toFixed(1)};
   }
   const z=Array(8).fill(0);let n=0,st=0;
   v.forEach((p,i)=>{if(p.g>=20){z[richtung(p.a)]++;n++;}if(p.g>v[st].g)st=i;});
   t.auto={expo:z.map((c,i)=>[c,i]).filter(c=>n&&c[0]>=n*.18).sort((a,b)=>b[0]-a[0]).slice(0,3).map(c=>RICHT[c[1]]).join(", "),steil:Math.round(v[st].g),bei:+w[st][0].toFixed(1)};
   sichern();zeichneTouren();
-  return{w,v,s,uhr};
+  let el=0,elo=1e9,ehi=0;eis.forEach((e,i)=>{if(!e)return;elo=Math.min(elo,v[i].h);ehi=Math.max(ehi,v[i].h);if(i)el+=Math.min(.03,w[i][0]-w[i-1][0]);});
+  return{w,v,s,uhr,eis:el>.03?{km:el,lo:elo,hi:ehi}:null};
 }
 const de=n=>String(n).replace(".",",");
 async function zeigeProfil(id){
   const t=touren.find(q=>q.id===id),P=$("profil");if(!t)return;
   try{
-    const{w,v,s,uhr}=await rechneProfil(t),[a,b]=auf(v.map(p=>p.h));
+    const{w,v,s,uhr,eis}=await rechneProfil(t),[a,b]=auf(v.map(p=>p.h),w.map(p=>p[4]));
     let mx=0,lo=1e9,hi=-1e9;for(const p of v){mx=Math.max(mx,p.g);lo=Math.min(lo,p.h);hi=Math.max(hi,p.h);}
     if(t.ab)for(const u of uhr)if(isFinite(u)){lo=Math.min(lo,u);hi=Math.max(hi,u);}
     const X=i=>(w[i][0]/s*1000).toFixed(1),Y=h=>(95-(h-lo)/Math.max(hi-lo,1)*88).toFixed(1);
-    const pf={};for(let i=1;i<v.length;i++){const k=klasse(v[i].g),f=k<0?"#8fb4c4":`rgb(${KLASSEN[k][2]})`;pf[f]=(pf[f]||"")+`M${X(i-1)} ${Y(v[i-1].h)}L${X(i)} ${Y(v[i].h)}`;}
-    let ul="";if(t.ab)uhr.forEach((u,i)=>{if(isFinite(u))ul+=(ul?"L":"M")+X(i)+" "+Y(u);});
+    const pf={};for(let i=1;i<v.length;i++){if(w[i][4])continue;const k=klasse(v[i].g),f=k<0?"#8fb4c4":`rgb(${KLASSEN[k][2]})`;pf[f]=(pf[f]||"")+`M${X(i-1)} ${Y(v[i-1].h)}L${X(i)} ${Y(v[i].h)}`;}
+    let ul="";if(t.ab)uhr.forEach((u,i)=>{if(isFinite(u))ul+=(ul&&!w[i][4]?"L":"M")+X(i)+" "+Y(u);});
     P.innerHTML='<div class="kopf"><b></b><button class="x" aria-label="Profil schliessen">×</button></div><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Höhenprofil">'+
       Object.entries(pf).map(([f,d])=>`<path d="${d}" stroke="${f}" stroke-width="4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round"/>`).join("")+
       (ul?`<path d="${ul}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none"/>`:"")+"</svg><div class='klein'></div><div class='klein'></div>";
     P.querySelector("b").textContent=tourName(t);P.querySelector("button").onclick=()=>P.hidden=true;
     const k=P.querySelectorAll(".klein");
-    k[0].textContent=`${de(s.toFixed(1))} km · ${Math.round(a)} m auf · ${Math.round(b)} m ab · steilste Stelle ${Math.round(mx)}°`;
+    k[0].textContent=`${de(s.toFixed(1))} km · ${Math.round(a)} m auf · ${Math.round(b)} m ab · steilste Stelle ${Math.round(mx)}°`+(t.teile.length>1?` · ${t.teile.length-1} ${t.teile.length===2?"Lücke":"Lücken"} in der Aufzeichnung, dort fehlen Strecke und Höhenmeter`:"");
     k[1].textContent=t.ab?`Uhr (weisse Linie): ${t.ab.auf} m auf, im Mittel ${Math.abs(t.ab.versatz)} m ${t.ab.versatz<0?"tiefer":"höher"} als die Karte, Abweichung sonst ±${t.ab.streu} m, grösste ${t.ab.max} m bei km ${de(t.ab.bei)}. ${urteil(stufe(t.ab))}`:"Keine Höhen der Uhr gespeichert. Für den Abgleich die Tour entfernen und neu öffnen.";
     const dl=document.createElement("dl"),f=t.info||{},zeile=(a,b)=>{if(!b)return;const x=document.createElement("dt"),y=document.createElement("dd");x.textContent=a;y.append(b);dl.append(x,y);};
     zeile("Schwierigkeit",f.grad);zeile("Exposition",f.expo||(t.auto.expo&&t.auto.expo+" (berechnet, Hänge ab 20° unter der Spur)"));
@@ -725,6 +883,7 @@ async function zeigeProfil(id){
     const u=sichererLink(f.link);if(u){const l=document.createElement("a");l.href=u;l.target="_blank";l.rel="noopener";l.textContent=new URL(u).hostname;zeile("Link",l);}
     const e=document.createElement("button");e.className="knopf";e.textContent=t.info?"Beschreibung ändern":"Tour beschreiben";e.onclick=()=>bearbeite(t.id);
     k[1].after(dl,e);
+    if(eis){const x=document.createElement("p");x.className="eiswarn";x.style.margin="8px 0";x.textContent=`${de(eis.km.toFixed(1))} km führen über Gletscher (etwa ${Math.round(eis.lo/10)*10} bis ${Math.round(eis.hi/10)*10} m). Höhe und Neigung können dort falsch sein, Spalten sind nicht eingezeichnet.`+(t.ab?" Der Abgleich mit der Uhr lässt den Gletscher aus.":"");k[1].after(x);}
     $("info").hidden=true;P.hidden=false;P.scrollTop=0;
   }catch{meldung("Höhenprofil geht gerade nicht, Höhendaten fehlen.");}
 }
