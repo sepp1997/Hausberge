@@ -20,7 +20,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #info{flex-wrap:wrap}#iW,.eiswarn{flex-basis:100%;margin:0;color:#bfe9ff;border-left:3px solid #4cc3ff;padding-left:10px;font-size:14px}
 #info b{display:block;color:var(--txt);font-size:19px;font-variant-numeric:tabular-nums}
 #info button,.x{margin-left:auto;background:none;border:0;color:var(--txt);font-size:22px;min-width:44px;min-height:44px}
-#plan{background:var(--bg2);padding:10px 14px}#planText{white-space:pre-line;margin:0 0 10px;font-size:15px}
+#vor{background:var(--bg2);padding:10px 14px;max-height:52%;overflow:auto}#vorText{margin:0 0 8px;font-size:15px}#vor .wahl{margin-top:8px}
+.planpunkt.klein-p{width:13px;height:13px;border-width:2px;box-shadow:0 0 0 1px #fff}
+#plan{max-height:46%;overflow:auto;background:var(--bg2);padding:10px 14px}#planText{white-space:pre-line;margin:0 0 10px;font-size:15px}
 #flugStop{justify-content:center;margin:8px 14px}
 .knopf:disabled{opacity:.45}
 .planpunkt{width:22px;height:22px;border-radius:50%;background:#ffd23f;border:3px solid #15232b;box-shadow:0 0 0 2px #fff}
@@ -55,7 +57,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
 #profil dl{margin:4px 0 10px;font-size:15px}#profil dt{color:var(--dim);font-size:13px;margin-top:8px}#profil dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}#profil dd a{color:var(--akz)}
 #profil .kopf{display:flex;align-items:center;gap:8px}
 #profil svg{width:100%;height:90px;display:block}
-#tal{margin-top:8px}#suche{margin-bottom:8px}#suche,#tal,#offGroesse{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}
+#tal{margin-top:8px}#suche{margin-bottom:8px}#suche,#tal,#offGroesse,#vorGipfel,#vorStart{width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}
 .tour .um{background:none;border:0;color:var(--dim);font:14px system-ui,Roboto,sans-serif;min-height:44px;padding:0 4px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--akz);outline-offset:-3px}
@@ -71,8 +73,20 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
     <span>Höhe<b id="iH"></b></span><span>Neigung<b id="iN"></b></span><span>Richtung<b id="iR"></b></span>
     <button aria-label="Punkt schliessen" id="infoZu">×</button>
     <p id="iW" hidden>Gletscher: Höhe und Neigung können veraltet sein. Spalten sind nicht eingezeichnet.</p>
+    <p id="iL" hidden>Unter einem steilen Hang: Von oben könnte hier eine Lawine hinkommen (grobe Schätzung).</p>
   </div>
   <div id="profil" hidden></div>
+  <div id="vor" hidden>
+    <p id="vorText"></p>
+    <input type="search" id="vorGipfel" placeholder="Gipfel" aria-label="Gipfel" autocomplete="off">
+    <div class="wahl" id="vorTreffer"></div>
+    <select id="vorStart" aria-label="Start wählen" hidden></select>
+    <details><summary>Steilheitsgrenzen</summary>
+      <p class="klein">Stufe 1: 45°, Stufe 3: 35°, Stufe 4: 30°. Bei Stufe 5 gibt es keinen Vorschlag, ohne gültigen Bericht gelten 35°. Bei Stufe 2:</p>
+      <div class="wahl" id="vorGr"><button class="knopf" type="button" data-v="45">45°</button><button class="knopf" type="button" data-v="40">40° (Alpenverein)</button></div>
+    </details>
+    <div class="wahl"><button class="knopf" id="vorLos" aria-pressed="true" disabled>Linie suchen</button><a class="knopf" id="vorWeb" target="_blank" rel="noopener" hidden>Touren im Web</a><button class="knopf" id="vorZu">Schliessen</button></div>
+  </div>
   <div id="plan" hidden>
     <p id="planText"></p>
     <div class="wahl"><button class="knopf" id="planZurueck">Punkt zurück</button><button class="knopf" id="planWeg">Verwerfen</button><button class="knopf" id="planOk" aria-pressed="true">Speichern</button></div>
@@ -123,6 +137,9 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
       <button class="knopf" data-v="lage">Lawinenlage</button>
       <button class="knopf" data-v="aus">Aus</button>
     </div>
+    <h2>Hänge über dir</h2>
+    <button class="knopf" id="laufKnopf" aria-pressed="false">Flächen unter steilen Hängen zeigen</button>
+    <p class="klein">Türkis gestreift ist flacheres Gelände, in das eine Lawine von oben laufen könnte. Gerechnet von jedem Hang ab 30° bis zu einem Gefälle von 25°. Das ist eine grobe Schätzung ohne Wald und Schneemenge: Grosse Lawinen kommen weiter.</p>
     <h2><label for="deck">Deckkraft (für jeden Untergrund eigens gemerkt)</label></h2>
     <input type="range" id="deck" min="20" max="100" value="60">
     <p class="klein">Tippe auf einen Hang, um Höhe, Neigung und Richtung zu sehen. Blasse Farben sind nur grob gerechnet, dort können steile Stellen fehlen. Zoome näher heran.</p>
@@ -139,16 +156,17 @@ input[type=range]{width:100%;height:36px;accent-color:var(--akz)}
     <div id="schneeBox"></div>
   </section>
   <section class="blatt" id="b-touren" hidden>
-    <h2>Meine Touren</h2>
-    <div id="liste"></div>
-    <p class="klein" id="abgleich"></p>
-    <p class="klein">Version 14.1. Deine Dateien bleiben nur auf diesem Handy.</p>
     <div class="wahl">
-      <button class="knopf" id="planNeu">Neue Tour planen</button>
+      <button class="knopf" id="vorNeu">Tour vorschlagen lassen</button>
+      <button class="knopf" id="planNeu">Tour selbst zeichnen</button>
       <label class="knopf">Tour öffnen (GPX, FIT, Sicherung)<input type="file" id="gpx" multiple hidden></label>
       <button class="knopf" id="sichern">Touren sichern oder teilen</button>
       <button class="knopf" id="osm">Orte, Gipfel und Skitouren neu laden</button>
     </div>
+    <h2>Meine Touren</h2>
+    <div id="liste"></div>
+    <p class="klein" id="abgleich"></p>
+    <p class="klein">Version 15. Deine Dateien bleiben nur auf diesem Handy.</p>
   </section>
   <form class="blatt" id="b-form" hidden autocomplete="off">
     <label>Name<input name="name" maxlength="80" required></label>
@@ -454,6 +472,8 @@ const map=new maplibregl.Map({
     sources:{...BASEN,
       gelaende:{type:"raster-dem",tiles:[DEM],encoding:"terrarium",tileSize:512,maxzoom:DEMZ+1,attribution:"<a href='https://mapterhorn.com/attribution'>© Mapterhorn</a>"},
       hang:{type:"raster",tiles:hangTiles(modus==="expo"?"expo":"neigung"),tileSize:512,minzoom:12,maxzoom:DEMZ},
+      lauf:{type:"raster",tiles:["lauf://{z}/{x}/{y}"],tileSize:256,minzoom:14,maxzoom:14},
+      wege:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
       schatten:{type:"raster-dem",tiles:[DEM],encoding:"terrarium",tileSize:512,maxzoom:DEMZ},
       ...Object.fromEntries(["orte","huetten","parken","eis"].map(k=>[k,{type:"geojson",data:{type:"FeatureCollection",features:[]}}])),
       gipfel:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
@@ -466,6 +486,8 @@ const map=new maplibregl.Map({
       ...Object.keys(BASEN).map(k=>({id:"basis-"+k,type:"raster",source:k,layout:{visibility:k===basis?"visible":"none"}})),
       {id:"schatten",type:"hillshade",source:"schatten",layout:{visibility:basis==="winter"?"visible":"none"},paint:{"hillshade-exaggeration":.45,"hillshade-shadow-color":"#33506e","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#6d87a0"}},
       {id:"hang",type:"raster",source:"hang",minzoom:12,layout:{visibility:modus==="aus"?"none":"visible"},paint:{"raster-opacity":decks[basis]/100,"raster-fade-duration":0,"raster-resampling":"nearest"}},
+      {id:"lauf",type:"raster",source:"lauf",minzoom:13,layout:{visibility:"none"},paint:{"raster-opacity":.75,"raster-fade-duration":0}},
+      {id:"wege",type:"line",source:"wege",paint:{"line-color":"#7a4a1e","line-width":1.6}},
       {id:"eis-rand",type:"line",source:"eis",layout:{"line-join":"round"},paint:{"line-color":"#0b8fd6","line-width":["interpolate",["linear"],["zoom"],10,1,14,2.6]}},
       {id:"osm",type:"line",source:"osm",layout:{"line-join":"round"},paint:{"line-color":"#1746ff","line-width":3,"line-dasharray":[2,1]}},
       {id:"gpx-rand",type:"line",source:"gpx",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":7}},
@@ -502,6 +524,7 @@ map.on("zoomend",()=>{if(!flug&&modus!=="aus"&&map.getZoom()<13)meldung("Hangnei
 
 let marke;
 map.on("click",async e=>{
+  if(vor){vorTipp(e.lngLat);return;}
   if(plan){planPunkt(e.lngLat);return;}
   const t=map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:["gpx"]})[0];
   const pk=map.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:["parken","huetten"].filter(l=>map.getLayer(l))})[0];
@@ -510,7 +533,7 @@ map.on("click",async e=>{
   try{
     const p=await punkt(e.lngLat.lng,e.lngLat.lat);
     $("iH").textContent=Math.round(p.h)+" m";$("iN").textContent=Math.round(p.g)+"°";$("iR").textContent=p.g<3?"flach":RICHT[richtung(p.a)];
-    blattZu();$("profil").hidden=true;$("info").hidden=false;$("iW").hidden=!aufEis(e.lngLat.lng,e.lngLat.lat);
+    blattZu();$("profil").hidden=true;$("info").hidden=false;$("iW").hidden=!aufEis(e.lngLat.lng,e.lngLat.lat);$("iL").hidden=true;{const w=e.lngLat;unterHang(w.lng,w.lat).then(j=>{if(marke?.getLngLat().lng===w.lng)$("iL").hidden=!j;}).catch(()=>{});}
     marke=marke||new maplibregl.Marker({color:"#ffd23f",scale:.8});marke.setLngLat(e.lngLat).addTo(map);
   }catch{meldung("Für diesen Punkt gibt es gerade keine Höhendaten.");}
 });
@@ -537,7 +560,9 @@ function setModus(v){
   map.setLayoutProperty("hang","visibility",v==="aus"?"none":"visible");druck("w-modus",v);legende();ton();knopfStand();
 }
 function legende(){
-  const L=$("legende");L.replaceChildren();if(modus==="aus")return;
+  const L=$("legende");L.replaceChildren();
+  if(laufAn){const s=document.createElement("span");s.textContent="Hang über dir";s.style.cssText="background:rgb(0,125,113);color:#fff";L.append(s);}
+  if(modus==="aus")return;
   if(modus==="lage"){const s=document.createElement("span");s.textContent="grau: andere";s.style.cssText="background:rgb(58,62,78);color:#fff";L.append(s);}
   const e=modus==="expo"?RICHT.map((t,i)=>[t,EXPO[i]]):KLASSEN.map(k=>[k[1],k[2]]);
   for(const[t,f]of e){const s=document.createElement("span");s.textContent=t;s.style.background=`rgb(${f})`;
@@ -551,13 +576,13 @@ map.on("load",()=>{
   $("w-sicht").onclick=e=>{const v=e.target.dataset.v;if(!v)return;sicht[v]=!sicht[v];merken("sicht",sicht);zeigeSicht();};
   $("w-modus").onclick=e=>e.target.dataset.v&&setModus(e.target.dataset.v);
   $("deck").oninput=e=>{decks[basis]=+e.target.value;merken("decks",decks);ton();};ton();
-  gipfelEbene();
+  gipfelEbene();zeigeLauf();
   zeigeGipfel();zeichneTouren();holeGeteiltes();knopfStand();if(modus==="lage")lagePruefen();
   osmLesen().then(o=>{if(o)zeigeOsm(o);if(!o||TEILE.some(t=>!okTeile(o)[t]))ladeOsm(false,false);});
 });
-druck("w-modus",modus);$("deck").value=decks[basis];legende();
+druck("w-modus",modus);$("deck").value=decks[basis];setTimeout(legende);
 $("leiste").onclick=e=>{
-  const n=e.target.dataset.b;if(!n)return;if(plan){if(plan.p.length>1&&!confirm("Geplante Tour verwerfen?"))return;planEnde();}flugStop();
+  const n=e.target.dataset.b;if(!n)return;if(plan){if(plan.p.length>1&&!confirm("Geplante Tour verwerfen?"))return;planEnde();}if(vor)vorEnde();flugStop();
   $("info").hidden=$("profil").hidden=$("b-form").hidden=true;
   for(const b of $("leiste").children){const a=b.dataset.b===n&&b.getAttribute("aria-expanded")==="false";b.setAttribute("aria-expanded",a);$("b-"+b.dataset.b).hidden=!a;}
   if(n==="lage"&&!$("b-lage").hidden)zeigeLageTab();rahmen();
@@ -968,7 +993,7 @@ async function zeigeProfil(id){
     const dl=document.createElement("dl"),f=t.info||{},zeile=(a,b)=>{if(!b)return;const x=document.createElement("dt"),y=document.createElement("dd");x.textContent=a;y.append(b);dl.append(x,y);};
     zeile("Schwierigkeit",f.grad);zeile("Exposition",f.expo||(t.auto.expo&&t.auto.expo+" (berechnet, Hänge ab 20° unter der Spur)"));
     zeile("Parkplatz / Start",f.park);zeile("Schlüsselstelle",f.stelle);zeile("Notizen",f.notiz);
-    const u=sichererLink(f.link);if(u){const l=document.createElement("a");l.href=u;l.target="_blank";l.rel="noopener";l.textContent=new URL(u).hostname;zeile("Link",l);}
+    const u=sichererLink(f.link);if(u){const l=document.createElement("a");l.href=u;l.target="_blank";l.rel="noopener";l.textContent=/^https:\/\/www\.google\.com\/search\?/.test(u)?"Touren im Web suchen":new URL(u).hostname;zeile("Link",l);}
     const e=document.createElement("button");e.className="knopf";e.textContent=t.info?"Beschreibung ändern":"Tour beschreiben";e.onclick=()=>bearbeite(t.id);
     const kn=document.createElement("div");kn.className="wahl";
     for(const[n,f]of[["Flug starten",()=>fliege(t)],["GPX teilen",()=>gpxTeilen(t)]]){const q=document.createElement("button");q.className="knopf";q.textContent=n;q.onclick=f;kn.append(q);}
@@ -1111,14 +1136,14 @@ function planStart(){
   blattZu();$("profil").hidden=$("info").hidden=true;marke?.remove();if(plan)planEnde();
   plan={p:[],m:[],w:null};$("plan").hidden=false;planZeige("Tippe auf die Karte und setze Punkt für Punkt deine Spur. Punkte kannst du verschieben.");planKnoepfe();
 }
-function planEnde(){plan?.m.forEach(m=>m.remove());plan=null;$("plan").hidden=true;map.getSource("plan").setData({type:"FeatureCollection",features:[]});}
+function planEnde(){plan?.m.forEach(m=>m.remove());plan=null;$("plan").hidden=true;map.getSource("wege").setData({type:"FeatureCollection",features:[]});map.getSource("plan").setData({type:"FeatureCollection",features:[]});}
 const planZeige=t=>{$("planText").textContent=t;};
 function planKnoepfe(){$("planZurueck").disabled=!plan?.p.length;$("planOk").disabled=!(plan?.w&&plan.p.length>1);}
-function planPunkt(ll){
-  if(plan.p.length>=200){meldung("Mehr als 200 Punkte gehen nicht.");return;}
-  const d=el("div",null,"planpunkt"),m=new maplibregl.Marker({element:d,draggable:true}).setLngLat(ll).addTo(map),i=plan.p.length;
+function planPunkt(ll,still){
+  if(plan.p.length>=800){if(!still)meldung("Mehr als 800 Punkte gehen nicht.");return;}
+  const d=el("div",null,still?"planpunkt klein-p":"planpunkt"),m=new maplibregl.Marker({element:d,draggable:true}).setLngLat(ll).addTo(map),i=plan.p.length;
   plan.p.push([ll.lng,ll.lat]);plan.m.push(m);
-  m.on("dragend",()=>{const k=plan?.m.indexOf(m);if(k>=0){const q=m.getLngLat();plan.p[k]=[q.lng,q.lat];planNeu();}});planNeu();
+  m.on("dragend",()=>{const k=plan?.m.indexOf(m);if(k>=0){const q=m.getLngLat();plan.p[k]=[q.lng,q.lat];planNeu();}});if(!still)planNeu();
 }
 function planNeu(){
   plan.w=null;planKnoepfe();
@@ -1138,16 +1163,23 @@ async function planRechne(){
       (seg[f]=seg[f]||[]).push([[w[i-1][1],w[i-1][2]],[w[i][1],w[i][2]]]);
     }
     map.getSource("plan").setData({type:"FeatureCollection",features:Object.entries(seg).map(([farbe,c])=>({type:"Feature",properties:{farbe},geometry:{type:"MultiLineString",coordinates:c}}))});
+    await ladeLage().catch(()=>{});let ueber=0,ueber40=0,unter=0,ohne=0,stMax=0;
+    for(let i=1;i<v.length;i++){
+      const st=stufeAn(w[i][1],w[i][2],v[i].h),d=w[i][0]-w[i-1][0];stMax=Math.max(stMax,st);if(!st)ohne+=d;if(v[i].g>grenzeFuer(st))ueber+=d;if(st===2&&v[i].g>=40)ueber40+=d;
+      if(await unterHang(w[i][1],w[i][2]).catch(()=>false))unter+=d;
+    }
+    if(nr!==planNr||plan!==ich||!plan)return;
     plan.w=w;planKnoepfe();const m=x=>x<1?Math.round(x*100)*10+" m":de(x.toFixed(1))+" km";
-    planZeige(`${de(s.toFixed(1))} km · ${Math.round(a)} m auf · ${Math.round(b)} m ab\n`+(ta>50?`Aufstieg etwa ${zeitText(zeit)} (400 Höhenmeter pro Stunde, ohne Pausen)\n`:"")+(s30?`${m(s30)} im Gelände ab 30°${s35?`, davon ${m(s35)} ab 35°`:""}, steilste Stelle ${Math.round(mx)}°`:"Kein Gelände ab 30° direkt unter der Spur")+(eis?`\nFührt über Gletscher: Spalten sind nicht eingezeichnet.`:""));
+    const lz=(ohne>.05?"\nKein gültiger Lawinenreport"+(stMax?" für einen Teil der Strecke":"")+", dort gilt höchstens 35°.":"")+(stMax?`\nLawinenstufe bis ${stMax}, `:"\n")+(ueber>.01?`${m(ueber)} über der Steilheitsgrenze.`:"Steilheitsgrenze eingehalten.")+(ueber40>.01&&grenze2>40?` ${m(ueber40)} ab 40°: nach der Alpenverein-Regel bei Stufe 2 zu steil.`:"")+(unter>.01?`\n${m(unter)} unter steilen Hängen, dort nicht stehen bleiben.`:"");
+    planZeige((plan.hinweis?plan.hinweis.trim()+"\n":"")+`${de(s.toFixed(1))} km · ${Math.round(a)} m auf · ${Math.round(b)} m ab\n`+(ta>50?`Aufstieg etwa ${zeitText(zeit)} (400 Höhenmeter pro Stunde, ohne Pausen)\n`:"")+(s30?`${m(s30)} im Gelände ab 30°${s35?`, davon ${m(s35)} ab 35°`:""}, steilste Stelle ${Math.round(mx)}°`:"Kein Gelände ab 30° direkt unter der Spur")+(eis?`\nFührt über Gletscher: Spalten sind nicht eingezeichnet, Schnee verdeckt sie.`:"")+lz);
   }catch{if(plan===ich){plan.w=null;planKnoepfe();planZeige("Für einen Teil der Strecke fehlen Höhendaten.");}}
 }
 $("planNeu").onclick=planStart;
 $("planZurueck").onclick=()=>{plan.p.pop();plan.m.pop()?.remove();planNeu();};
 $("planWeg").onclick=()=>{if(plan.p.length<2||confirm("Geplante Tour verwerfen?"))planEnde();};
 $("planOk").onclick=()=>{
-  const n=prompt("Name der Tour","Geplante Tour");if(n===null)return;
-  const t={id:Date.now()+"-"+Math.random(),name:n.trim()||"Geplante Tour",eigen:n.trim()||"Geplante Tour",plan:true,farbe:FARBEN[touren.length%FARBEN.length],teile:[plan.w.map(p=>[+p[1].toFixed(6),+p[2].toFixed(6)])],stand:Date.now()};
+  const n=prompt("Name der Tour",plan.name||"Geplante Tour");if(n===null)return;
+  const t={id:Date.now()+"-"+Math.random(),name:n.trim()||"Geplante Tour",eigen:n.trim()||"Geplante Tour",plan:true,...(plan.info?{info:plan.info}:{}),farbe:FARBEN[touren.length%FARBEN.length],teile:[plan.w.map(p=>[+p[1].toFixed(6),+p[2].toFixed(6)])],stand:Date.now()};
   touren.push(t);const ok=sichern();planEnde();zeichneTouren();zeigeProfil(t.id);if(!ok)meldung("Speicher voll. Bitte Touren sichern und alte entfernen.",0);
 };
 async function gpxAus(t){
@@ -1255,6 +1287,203 @@ $("offStart").onclick=()=>{
   if(n!==null)speichereGebiet({...g,name:n.trim().slice(0,60)||"Gebiet",voll:false});
 };
 $("offGroesse").onchange=rahmen;$("offline").addEventListener("toggle",rahmen);map.on("moveend",()=>{if(!flug)rahmen();});zeigeGebiete();
+/* ---------- Hänge über dir und Tourvorschlag ---------- */
+// Grobraster je Höhenkachel (Zoom 14): 64 x 64 Felder zu rund 26 m
+const GF=64,grobMap=new Map(),waldMap=new Map(),laufMap=new Map();
+function merkeKachel(m,max,k,f){let p=m.get(k);if(p)return p;p=f();m.set(k,p);p.catch(()=>m.delete(k));if(m.size>max)m.delete(m.keys().next().value);return p;}
+const grob=(x,y)=>merkeKachel(grobMap,400,x+"/"+y,async()=>{
+  const h=await demKachel(14,x,y),H=new Float32Array(GF*GF),A=new Uint8Array(GF*GF),M=new Uint8Array(GF*GF),G=new Uint8Array(4*GF*GF);
+  for(let r=0;r<GF;r++){const m=mpp(14,y,r*8+4);for(let c=0;c<GF;c++){
+    const i=r*GF+c;let s=0,sh=0;
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++){
+      const R=r*8+a*2+1,C=c*8+b*2+1,g=gefaelle(h,R,C,m)[0],j=(r*2+(a>>1))*2*GF+c*2+(b>>1);s+=g;sh+=h[R*N+C];if(g>G[j])G[j]=Math.ceil(g);
+    }
+    H[i]=sh/16;M[i]=Math.round(s/16);A[i]=richtung(gefaelle(h,r*8+4,c*8+4,m)[1]);
+  }}
+  return{H,G,M,A}; // Höhe, steilste Stelle (13 m), mittlere Neigung, Exposition
+});
+// Wald aus dem Luftbild: dunkel und grünlich, nur unter 2300 m
+const wald=(x,y)=>merkeKachel(waldMap,400,x+"/"+y,async()=>{
+  const a=await fetch(orthoUrl(14,x,y));if(!a.ok)throw new Error("Luftbild "+a.status);
+  const b=await createImageBitmap(await a.blob(),{resizeWidth:GF,resizeHeight:GF,resizeQuality:"high"}),c=document.createElement("canvas");c.width=c.height=GF;
+  const k=c.getContext("2d",{willReadFrequently:true});k.drawImage(b,0,0);b.close();const o=k.getImageData(0,0,GF,GF).data,W=new Uint8Array(GF*GF);
+  for(let i=0,j=0;i<W.length;i++,j+=4)W[i]=.3*o[j]+.59*o[j+1]+.11*o[j+2]<105&&o[j+1]>=o[j+2]*1.02&&o[j+1]>=o[j]*.97?1:0;
+  return W;
+});
+// Wohin kann eine Lawine laufen? Von jedem Hang ab 30° talwärts, bis die gedachte 25°-Linie ausläuft
+const TAN25=Math.tan(25*Math.PI/180);
+function auslauf(H,M,w,h,m){
+  const n=w*h,E=new Float32Array(n).fill(-1e9),ix=new Uint32Array(n),o=new Uint8Array(n);
+  for(let i=0;i<n;i++)ix[i]=i;ix.sort((a,b)=>H[b]-H[a]);
+  const nb=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],s=new Float32Array(8);
+  for(const i of ix){
+    if(M[i]>=30)E[i]=Math.max(E[i],H[i]);if(E[i]<H[i])continue;o[i]=1;
+    const x=i%w,y=(i/w)|0;let mx=0;
+    for(let k=0;k<8;k++){const X=x+nb[k][0],Y=y+nb[k][1];s[k]=X<0||Y<0||X>=w||Y>=h?-1:(H[i]-H[Y*w+X])/(k>3?1.414:1);if(s[k]>mx)mx=s[k];}
+    for(let k=0;k<8;k++)if(s[k]>0&&s[k]>=mx*.5){const j=(y+nb[k][1])*w+x+nb[k][0],e=E[i]-m*(k>3?1.414:1)*TAN25;if(e>E[j])E[j]=e;}
+  }
+  return o;
+}
+async function zusammen(x0,y0,nx,ny,teile,hol){ // Kacheln zu einem Feld verbinden
+  const w=nx*GF,o=teile.map(([,T,f])=>new T(nx*ny*GF*GF*f*f)),jobs=[];for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)jobs.push([x,y]);
+  await Promise.all(Array.from({length:6},async()=>{for(let j;j=jobs.pop();){const[x,y]=j,t=await hol(x0+x,y0+y);teile.forEach(([k,,f],q)=>{const a=t[k],g=GF*f;for(let r=0;r<g;r++)o[q].set(a.subarray(r*g,r*g+g),(y*g+r)*w*f+x*g);});}}));
+  return o;
+}
+const laufKachel=(x,y)=>merkeKachel(laufMap,120,x+"/"+y,async()=>{
+  const[H,M]=await zusammen(x-1,y-1,3,3,[["H",Float32Array,1],["M",Uint8Array,1]],grob),a=auslauf(H,M,3*GF,3*GF,mpp(14,y,256)*8),o=new Uint8Array(GF*GF);
+  for(let r=0;r<GF;r++)for(let c=0;c<GF;c++){const i=(r+GF)*3*GF+c+GF;o[r*GF+c]=a[i]?(M[i]>=30?2:1):0;}
+  return o; // 1 = unter einem steilen Hang, 2 = selber steil
+});
+const feld14=(lng,lat)=>[(lng+180)/360*16384,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*16384];
+async function unterHang(lng,lat){const[X,Y]=feld14(lng,lat),x=Math.floor(X),y=Math.floor(Y);return(await laufKachel(x,y))[Math.floor((Y-y)*GF)*GF+Math.floor((X-x)*GF)]===1;}
+maplibregl.addProtocol("lauf",async p=>{
+  const[,x,y]=p.url.slice(7).split("/").map(Number),l=await laufKachel(x,y),S=256,img=new ImageData(S,S),o=img.data;
+  for(let r=0,i=0;r<S;r++)for(let c=0;c<S;c++,i+=4)if(l[(r>>2)*GF+(c>>2)]===1){o[i]=0;o[i+1]=150;o[i+2]=136;o[i+3]=(r+c)%16<7?235:105;}
+  return{data:await createImageBitmap(img)};
+});
+let laufAn=lesen("laufAn",false);
+function zeigeLauf(){map.setLayoutProperty("lauf","visibility",laufAn?"visible":"none");$("laufKnopf").setAttribute("aria-pressed",laufAn);legende();}
+$("laufKnopf").onclick=()=>{laufAn=!laufAn;merken("laufAn",laufAn);zeigeLauf();if(laufAn){if(map.getZoom()<13)meldung("Zoome näher heran, dann erscheinen die Flächen unter steilen Hängen.");else meldung("Türkis gestreift: flacheres Gelände, in das von oben eine Lawine laufen könnte. Grob geschätzt.",7000);}};
+
+// Steilheitsgrenze je Gefahrenstufe
+let grenze2=lesen("grenze2",45)===40?40:45;
+const grenzeFuer=st=>st===0?35:st<=2?(st===2?grenze2:45):st===3?35:st===4?30:0;
+function stufeBei(b,h){let m=0;for(const d of b.roh.dangerRatings||[]){const lo=grenze(d.elevation?.lowerBound,1800)??-1e4,hi=grenze(d.elevation?.upperBound,2300)??1e5;if(h>=lo-100&&h<=hi+100)m=Math.max(m,STUFEN[d.mainValue]?.[0]||0);}return m;}
+function stufeAn(lng,lat,h){const r=regionBei(lng,lat),b=r&&berichtFuer(r.id);return gueltig(b)?stufeBei(b,h):0;}
+
+const WEGE=/^(track|path|footway|bridleway|service)$/;
+async function holeWege(s,w,n,o){
+  const e=await Promise.race([overpass(`way["highway"~"^(track|path|footway|bridleway|service)$"](${[s,w,n,o].map(v=>v.toFixed(4))});out tags geom;`),new Promise((_,x)=>setTimeout(()=>x(new Error("zeit")),35000))]);
+  return e.filter(q=>q.geometry&&WEGE.test(q.tags?.highway)&&!/^(private|no)$/.test(q.tags.foot||"")).map(q=>({forst:/track|service/.test(q.tags.highway),c:q.geometry.filter(Boolean).map(p=>[p.lon,p.lat])}));
+}
+class Haufen{ // kleinster Wert zuerst
+  constructor(){this.k=[];this.v=[];}
+  get n(){return this.k.length;}
+  rein(k,v){const K=this.k,V=this.v;let i=K.length;K.push(k);V.push(v);while(i){const p=i-1>>1;if(K[p]<=k)break;K[i]=K[p];V[i]=V[p];i=p;}K[i]=k;V[i]=v;}
+  raus(){const K=this.k,V=this.v,r=[K[0],V[0]],k=K.pop(),v=V.pop(),n=K.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&K[c+1]<K[c])c++;if(K[c]>=k)break;K[i]=K[c];V[i]=V[c];i=c;}K[i]=k;V[i]=v;}return r;}
+}
+async function sucheRoute(A,B,sage=()=>{},fest=null){
+  const luft=km(A,B);if(luft>14)throw new Error("Start und Gipfel liegen mehr als 14 km auseinander. Wähle einen näheren Start.");
+  if(luft<.15)throw new Error("Start und Gipfel liegen zu nah beieinander.");
+  const pad=Math.min(2.5,Math.max(1.2,luft*.35)),py=pad/111.2,px=py/Math.cos(A[1]*Math.PI/180),W0=Math.min(A[0],B[0])-px,O0=Math.max(A[0],B[0])+px,S0=Math.min(A[1],B[1])-py,N0=Math.max(A[1],B[1])+py;
+  const[xa,ya]=feld14(W0,N0),[xb,yb]=feld14(O0,S0),x0=Math.floor(xa),y0=Math.floor(ya),nx=Math.floor(xb)-x0+1,ny=Math.floor(yb)-y0+1,w=nx*GF,h=ny*GF,n=w*h,m=mpp(14,y0+(ny>>1),256)*8;
+  await ladeLage().catch(()=>{});
+  sage("Lade Gelände, Wald und Forstwege …");
+  const wege=holeWege(S0,W0,N0,O0).catch(()=>null),waldP=zusammen(x0,y0,nx,ny,[["W",Uint8Array,1]],async(x,y)=>({W:await wald(x,y).catch(()=>new Uint8Array(GF*GF))}));
+  const[H,M,A8,G]=await zusammen(x0,y0,nx,ny,[["H",Float32Array,1],["M",Uint8Array,1],["A",Uint8Array,1],["G",Uint8Array,2]],grob),[Wa]=await waldP,wg=await wege;
+  sage("Suche die beste Linie …");await new Promise(r=>setTimeout(r,30));
+  const L=auslauf(H,M,w,h,m),ll=(x,y)=>[(x0+x/GF)/16384*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(y0+y/GF)/16384)))*180/Math.PI],xy=p=>{const[X,Y]=feld14(p[0],p[1]);return[(X-x0)*GF,(Y-y0)*GF];};
+  // Kosten je Feld. 0 = gesperrt
+  const F=new Float32Array(n),Gr=new Uint8Array(n),St=new Uint8Array(n),bl=[];
+  for(let y=0;y<h;y+=16)for(let x=0;x<w;x+=16){const r=regionBei(...ll(x+8,y+8)),b=r&&berichtFuer(r.id);bl.push(gueltig(b)?b:null);}
+  const g2=(x,y)=>{const j=y*2*2*w+x*2;return Math.max(G[j],G[j+1],G[j+2*w],G[j+2*w+1]);};
+  for(let i=0;i<n;i++){
+    const x=i%w,y=(i/w)|0,b=bl[(y>>4)*(w>>4)+(x>>4)],st=fest??(b?stufeBei(b,H[i]):0),gr=grenzeFuer(st),g=g2(x,y);
+    St[i]=st;Gr[i]=gr;if(H[i]>2300)Wa[i]=0;if(g>gr||!gr)continue;
+    let f=g<25?1:g<30?1.25:g<35?2.2:g<40?4.5:9;
+    if(L[i]&&M[i]<30)f*=[1.6,1.15,1.4,2.2,6][st]??6;
+    if(b&&M[i]>=28&&inProblem(b.probleme,H[i],A8[i]*45))f*=1.8;
+    if(Wa[i])f*=2.6;F[i]=f;
+  }
+  // Wege als eigenes Netz neben dem Feld, damit die Linie dem Forstweg genau folgt
+  const WX=[],WY=[],WF=[],WH=[],nach=[],key=new Map();
+  const knoten=(x,y,art)=>{
+    const k=x.toFixed(2)+","+y.toFixed(2);let q=key.get(k);const c=(y|0)*w+(x|0),j=(y*2|0)*2*w+(x*2|0),frei=G[j]<=Gr[c];
+    // Forstwege sind in den Hang gebaut: im Wald auch durch steileres Gelände erlaubt, ausser bei Stufe 5
+    let f=art===2?.4:art===1?.42:.6;if(!Gr[c])f=0;else if(!frei)f=art===1&&Wa[c]?1.1:0;
+    if(f&&L[c]&&!Wa[c])f*=[1.3,1.1,1.25,1.8,4][St[c]]??4;
+    if(q===undefined){q=WX.length;key.set(k,q);WX.push(x);WY.push(y);WF.push(f);WH.push(H[c]);nach.push([]);}else if(f)WF[q]=WF[q]?Math.min(WF[q],f):f;
+    return q;
+  };
+  const weg=(c,art)=>{let v=-1,p=null;for(const q of c){const z=xy(q);if(!(z[0]>1&&z[1]>1&&z[0]<w-1&&z[1]<h-1)){v=-1;p=null;continue;}
+    if(p){const s=Math.max(1,Math.ceil(Math.hypot(z[0]-p[0],z[1]-p[1])*m/20));for(let i=1;i<=s;i++){const k=knoten(p[0]+(z[0]-p[0])*i/s,p[1]+(z[1]-p[1])*i/s,art);if(k!==v){nach[v].push(k);nach[k].push(v);}v=k;}}else v=knoten(z[0],z[1],art);p=z;}};
+  for(const q of wg||[])weg(q.c,q.forst?1:0);for(const l of osmStand?.l||[])weg(l,2);
+  const nw=WX.length,feldWeg=new Map();for(let i=0;i<nw;i++){const c=(WY[i]|0)*w+(WX[i]|0);feldWeg.has(c)?feldWeg.get(c).push(i):feldWeg.set(c,[i]);}
+  // Suche nach der günstigsten Gehzeit
+  const tot=n+nw,D=new Float64Array(tot).fill(1e18),von=new Int32Array(tot).fill(-1),zu=new Uint8Array(tot),q=new Haufen();
+  const zeit=(d,dh,strasse)=>{const t1=Math.abs(dh)/(dh>0?400:900),t2=d/4000,g=Math.abs(dh)/d;let t=Math.max(t1,t2)+Math.min(t1,t2)/2;if(!strasse&&g>.3)t*=1+(g-.3)*12;return t;};
+  const X=i=>i<n?i%w+.5:WX[i-n],Y=i=>i<n?((i/w)|0)+.5:WY[i-n],HH=i=>i<n?H[i]:WH[i-n];
+  const a=xy(A),z=xy(B),nahe=(p,r)=>{let b=-1,bd=r;const R=Math.ceil(r);for(let y=Math.max(0,(p[1]|0)-R);y<=Math.min(h-1,(p[1]|0)+R);y++)for(let x=Math.max(0,(p[0]|0)-R);x<=Math.min(w-1,(p[0]|0)+R);x++){const i=y*w+x;if(F[i]){const d=Math.hypot(x+.5-p[0],y+.5-p[1]);if(d<bd){bd=d;b=i;}}for(const k of feldWeg.get(i)||[])if(WF[k]){const d=Math.hypot(WX[k]-p[0],WY[k]-p[1]);if(d<bd){bd=d;b=n+k;}}}return b;};
+  const s0=nahe(a,250/m);if(s0<0&&!Gr[(a[1]|0)*w+(a[0]|0)])throw new Error("Lawinenstufe 5: Dafür gibt es keinen Vorschlag.");if(s0<0)throw new Error("Rund um den Start ist alles steiler als erlaubt. Wähle einen anderen Start.");
+  D[s0]=0;q.rein(0,s0);const ziel=(z[1]|0)*w+(z[0]|0),S16=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[1,2],[-2,1],[-1,2],[2,-1],[1,-2],[-2,-1],[-1,-2]];
+  const hz=H[ziel];let best=-1,bw=1e18,z0=0;
+  const geh=(i,j,d,f,str)=>{const k=D[i]+zeit(Math.max(d,1),HH(j)-HH(i),str)*f;if(k<D[j]){D[j]=k;von[j]=i;q.rein(k,j);}};
+  while(q.n){
+    const[k,i]=q.raus();if(zu[i])continue;zu[i]=1;if(++z0%40000===0)await new Promise(r=>setTimeout(r));
+    const dx=Math.hypot(X(i)-z[0],Y(i)-z[1])*m,bew=dx+Math.max(0,hz-HH(i))*2;if(bew<bw){bw=bew;best=i;}
+    if(i===ziel)break;
+    if(i<n){
+      const x=i%w,y=(i/w)|0;
+      for(let s=0;s<16;s++){const u=x+S16[s][0],v=y+S16[s][1];if(u<0||v<0||u>=w||v>=h)continue;const j=v*w+u;if(!F[j]||zu[j])continue;
+        if(s>7){const p=S16[s][0],r=S16[s][1],e=Math.abs(p)===2?y*w+x+p/2:(y+r/2)*w+x;if(!F[e]||!F[y*w+x+(Math.abs(p)===2?p/2:p)+(Math.abs(p)===2?r:r/2)*w])continue;}
+        else if(s>3&&!F[y*w+u]&&!F[v*w+x])continue;
+        geh(i,j,(s<4?1:s<8?1.4142:2.236)*m,F[j]);}
+      for(const j of feldWeg.get(i)||[])if(WF[j]&&!zu[n+j])geh(i,n+j,Math.hypot(WX[j]-x-.5,WY[j]-y-.5)*m,Math.max(1,F[i]||1));
+    }else{
+      const e=i-n;for(const j of nach[e])if(WF[j]&&!zu[n+j])geh(i,n+j,Math.hypot(WX[j]-WX[e],WY[j]-WY[e])*m,WF[j],true);
+      const x=WX[e]|0,y=WY[e]|0;for(const[p,r]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const u=x+p,v=y+r;if(u<0||v<0||u>=w||v>=h)continue;const j=v*w+u;if(F[j]&&!zu[j])geh(i,j,Math.hypot(u+.5-WX[e],v+.5-WY[e])*m,F[j]);}
+    }
+  }
+  const rest=Math.hypot(X(best)-z[0],Y(best)-z[1])*m,tief=hz-HH(best);
+  if(best<0||rest>300||tief>100)throw new Error("Mit dieser Steilheitsgrenze finde ich keine Linie zum Gipfel. Das ist auch eine Auskunft: Bei dieser Lawinenstufe wäre die Tour nach der Karte zu steil.");
+  let pf=[];for(let i=best;i>=0;i=von[i])pf.push(i);pf.reverse();
+  // Vereinfachen, ohne dabei durch gesperrte Felder abzukürzen
+  const P=pf.map(i=>[X(i),Y(i),i>=n]),behalte=new Set([0,P.length-1]),erlaubt=(p,o)=>{if(p[2]&&o[2])return true;const s=Math.ceil(Math.hypot(o[0]-p[0],o[1]-p[1])*3);for(let i=1;i<s;i++)if(!F[((p[1]+(o[1]-p[1])*i/s)|0)*w+((p[0]+(o[0]-p[0])*i/s)|0)])return false;return true;};
+  const teile=[[0,P.length-1]];while(teile.length){
+    const[u,v]=teile.pop();if(v-u<2)continue;const p=P[u],o=P[v],lx=o[0]-p[0],ly=o[1]-p[1],l=Math.hypot(lx,ly)||1e-9;let mx=-1,mi=0;
+    for(let i=u+1;i<v;i++){const d=Math.abs((P[i][0]-p[0])*ly-(P[i][1]-p[1])*lx)/l,e=P[i][2]?d*1.6:d;if(e>mx){mx=e;mi=i;}}
+    if(mx*m>14||!erlaubt(p,o)){if(mx<=0)mi=u+v>>1;behalte.add(mi);teile.push([u,mi],[mi,v]);}
+  }
+  const pts=[...behalte].sort((u,v)=>u-v).map(i=>ll(P[i][0],P[i][1]));
+  let aufWeg=0,ges=0;for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])*m;ges+=d;if(P[i][2]&&P[i-1][2])aufWeg+=d;}
+  if(rest<40&&(F[ziel]))pts[pts.length-1]=[B[0],B[1]];
+  if(Math.hypot(P[0][0]-a[0],P[0][1]-a[1])*m<60)pts.unshift([A[0],A[1]]);
+  return{pts,rest:rest<40?0:rest,tief,wege:wg,ohneWege:!wg,aufWeg:aufWeg/ges,pruef:{F,Gr,G,w,h,P,H,m,nw}};
+}
+
+/* ---------- Eingabe für den Vorschlag ---------- */
+let vor=null;
+const webLink=n=>"https://www.google.com/search?q="+encodeURIComponent(n+" Skitour Südtirol Tourenbeschreibung GPX");
+function vorStart(){blattZu();flugStop();$("profil").hidden=$("info").hidden=true;marke?.remove();if(plan)planEnde();vorEnde();vor={ziel:null,start:null,m:[]};$("vor").hidden=false;$("vorGipfel").value="";vorZeige();}
+function vorEnde(){vor?.m.forEach(m=>m?.remove());vor=null;$("vor").hidden=true;}
+function vorSetze(art,name,lng,lat){
+  vor[art]={name,lng,lat};const i=art==="ziel"?0:1;vor.m[i]?.remove();vor.m[i]=new maplibregl.Marker({color:i?"#1259c3":"#e6007e",scale:.8}).setLngLat([lng,lat]).addTo(map);
+  if(!i){$("vorGipfel").value=name;vor.start=null;vor.m[1]?.remove();vorParken();map.flyTo({center:[lng,lat],zoom:13,pitch:45});}vorZeige();
+}
+function vorParken(){
+  const S=$("vorStart"),z=vor.ziel,l=(osmStand?.p||[]).map(p=>[km([p[1],p[2]],[z.lng,z.lat]),p]).filter(p=>p[0]<10).sort((a,b)=>a[0]-b[0]).slice(0,25);
+  S.replaceChildren(new Option(l.length?"Parkplatz wählen oder in die Karte tippen":"In die Karte tippen","" ));for(const[d,p]of l)S.append(new Option(`${p[0]||"Parkplatz ohne Namen"}, ${de(d.toFixed(1))} km Luftlinie`,[p[1],p[2]].join(",")));
+}
+function vorZeige(){
+  const z=vor.ziel;$("vorStart").hidden=!z;$("vorLos").disabled=!(z&&vor.start)||vor.laeuft;$("vorWeb").hidden=!z;if(z){$("vorWeb").href=webLink(z.name);$("vorWeb").textContent="Touren im Web";}
+  $("vorText").textContent=!z?"Gipfel suchen oder in der Karte antippen.":!vor.start?"Jetzt den Start wählen: Parkplatz aus der Liste oder ein Tipp in die Karte.":`Von ${vor.start.name} auf ${z.name}.`;
+}
+$("vorGipfel").oninput=()=>{
+  const q=$("vorGipfel").value.trim().toLowerCase(),L=$("vorTreffer");L.replaceChildren();if(q.length<2)return;
+  const f=gipfel.filter(g=>g[0].toLowerCase().includes(q)).sort((a,b)=>b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q)||b[1]-a[1]).slice(0,5);
+  for(const g of f){const b=el("button",g[0]+(g[1]?" "+Math.round(g[1]):""),"knopf");b.type="button";b.onclick=()=>{L.replaceChildren();$("vorGipfel").blur();vorSetze("ziel",g[0],g[2],g[3]);};L.append(b);}
+  if(!f.length)L.append(el("p","Kein Gipfel mit diesem Namen. Tippe ihn in der Karte an.","klein"));
+};
+$("vorStart").onchange=e=>{if(!e.target.value)return;const[x,y]=e.target.value.split(",").map(Number);vorSetze("start",e.target.selectedOptions[0].text.replace(/, [\d,]+ km Luftlinie$/,""),x,y);};
+function vorTipp(ll){
+  if(vor.laeuft)return;const p=[ll.lng,ll.lat];
+  if(!vor.ziel){const g=gipfel.map(g=>[km(p,[g[2],g[3]]),g]).sort((a,b)=>a[0]-b[0])[0];if(g&&g[0]<.25)vorSetze("ziel",g[1][0],g[1][2],g[1][3]);else vorSetze("ziel","Ziel in der Karte",...p);return;}
+  const q=(osmStand?.p||[]).map(q=>[km(p,[q[1],q[2]]),q]).sort((a,b)=>a[0]-b[0])[0];if(q&&q[0]<.08)vorSetze("start",q[1][0]||"Parkplatz ohne Namen",q[1][1],q[1][2]);else vorSetze("start","Punkt in der Karte",...p);
+}
+$("vorNeu").onclick=vorStart;$("vorZu").onclick=()=>{vorEnde();};
+$("vorGr").onclick=e=>{const v=+e.target.dataset.v;if(!v)return;grenze2=v;merken("grenze2",v);druck("vorGr",String(v));};druck("vorGr",String(grenze2));
+$("vorLos").onclick=async()=>{
+  const ich=vor;ich.laeuft=true;vorZeige();
+  try{
+    const r=await sucheRoute([ich.start.lng,ich.start.lat],[ich.ziel.lng,ich.ziel.lat],t=>{if(vor===ich)$("vorText").textContent=t;});if(vor!==ich)return;
+    vorEnde();planStart();
+    plan.name=ich.ziel.name==="Ziel in der Karte"?"Geplante Tour":ich.ziel.name;plan.info={park:/^(Punkt in|Parkplatz ohne)/.test(ich.start.name)?`${ich.start.lat.toFixed(5)}, ${ich.start.lng.toFixed(5)}`:ich.start.name,...(ich.ziel.name==="Ziel in der Karte"?{}:{link:webLink(ich.ziel.name)}),notiz:"Von Skimo berechneter Vorschlag, nicht geprüft."};
+    plan.hinweis="Vorschlag, keine geprüfte Tour. "+(r.rest?`Endet ${Math.round(r.rest/10)*10} m vor dem Gipfel${r.tief>20?`, ${Math.round(r.tief/10)*10} Hm darunter`:""}: weiter oben ist es steiler als erlaubt. `:"")+(r.ohneWege?"Forstwege konnten nicht geladen werden, im Wald ist die Linie darum unsicher.":"");
+    for(const p of r.pts)planPunkt({lng:p[0],lat:p[1]},true);planNeu();
+    map.getSource("wege").setData({type:"FeatureCollection",features:(r.wege||[]).map(g=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:g.c}}))});
+    const x=r.pts.map(p=>p[0]),y=r.pts.map(p=>p[1]);map.fitBounds([[Math.min(...x),Math.min(...y)],[Math.max(...x),Math.max(...y)]],{padding:40,pitch:45,maxZoom:15});
+  }catch(e){if(vor===ich){ich.laeuft=false;vorZeige();$("vorText").textContent=/Kachel|Höhendaten|fetch/i.test(e.message)?"Höhendaten fehlen. Mit besserem Netz noch einmal versuchen.":e.message;}}
+};
 </script>
 </body>
 </html>
